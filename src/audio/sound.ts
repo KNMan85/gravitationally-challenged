@@ -64,6 +64,25 @@ class Sound {
     this.lastPlayed = [clip.name, ...this.lastPlayed].slice(0, 3);
   }
 
+  /** Simple electronic beeps, for the till and the like. */
+  beep(notes: readonly number[], volume = 0.12, length = 0.09): void {
+    const { context, master } = this;
+    if (!context || !master || context.state !== 'running') return;
+    notes.forEach((note, i) => {
+      const at = context.currentTime + i * length;
+      const tone = context.createOscillator();
+      const gain = context.createGain();
+      tone.type = 'square';
+      tone.frequency.value = note;
+      gain.gain.setValueAtTime(volume, at);
+      gain.gain.setValueAtTime(volume, at + length * 0.7);
+      gain.gain.linearRampToValueAtTime(0, at + length);
+      tone.connect(gain).connect(master);
+      tone.start(at);
+      tone.stop(at + length);
+    });
+  }
+
   private async load(context: AudioContext): Promise<void> {
     const clips = await Promise.all(Object.entries(FILES).map(async ([path, url]) => {
       const name = path.split('/').pop()!.replace('.mp3', '');

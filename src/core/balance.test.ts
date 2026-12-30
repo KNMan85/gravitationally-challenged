@@ -68,32 +68,48 @@ test('a very small tilt only makes him lean', () => {
   assert.ok(balance.lean.x > 0.2 && balance.lean.x < 0.95);
 });
 
-test('turning round: leans over backwards, then turns slowly, then the legs follow', () => {
-  for (const [speed, slowest] of [[300, 1.5], [740, 1.5], [1600, 1.8]] as const) {
+test('turning round: the upper body goes first, then he stumbles backwards while his body turns', () => {
+  for (const speed of [300, 740, 1600]) {
     const b = man();
     const balance = new Balance(seeded(5));
     for (let i = 0; i < 1200; i++) frame(b, balance, speed);
     assert.ok(b.vx > speed * 0.95, `${speed}: only ${b.vx}`);
-    assert.ok(Math.abs(Math.sin(balance.facing)) < 0.05 && Math.cos(balance.facing) > 0);
+    assert.ok(Math.cos(balance.facing) > 0.99);
     let leansBack = 0;
-    let halfTurned = 0;
     let legs = 0;
+    let halfTurned = 0;
     let furthestBack = 0;
-    for (let i = 1; i < 720 && !legs; i++) {
+    for (let i = 1; i < 480; i++) {
       const before = balance.facing;
       frame(b, balance, -speed);
-      const facesOldWay = Math.cos(balance.facing) > 0;
-      if (!leansBack && balance.lean.x < -0.8 && Math.cos(balance.facing) > 0.95) leansBack = i * dt;
-      if (facesOldWay) furthestBack = Math.max(furthestBack, -balance.lean.x);
-      if (!halfTurned && !facesOldWay) halfTurned = i * dt;
-      if (b.vx < -20) legs = i * dt;
-      assert.ok(Math.abs(balance.facing - before) < 0.03);
+      if (!leansBack && balance.lean.x < 0) leansBack = i * dt;
+      if (!legs && b.vx < -20) legs = i * dt;
+      if (!halfTurned && Math.cos(balance.facing) < 0) halfTurned = i * dt;
+      if (!halfTurned) furthestBack = Math.max(furthestBack, -balance.lean.x);
+      assert.ok(Math.abs(balance.facing - before) < 0.04);
     }
-    const order = `${speed}: ${leansBack} ${halfTurned} ${legs}, back ${furthestBack}`;
-    assert.ok(leansBack > 0.3 && halfTurned > leansBack + 0.25 && legs > halfTurned, order);
-    assert.ok(furthestBack > 0.95, order);
-    assert.ok(legs < slowest, order);
+    const order = `${speed}: lean ${leansBack} legs ${legs} turned ${halfTurned}, back ${furthestBack}`;
+    assert.ok(leansBack > 0.1 && legs > leansBack && halfTurned > legs && halfTurned < 1.1, order);
+    assert.ok(furthestBack > 0.9, order);
+    assert.ok(b.vx < -speed * 0.6, order);
   }
+});
+
+test('he keeps most of his speed round a corner, but not after hitting something', () => {
+  const b = man();
+  const balance = new Balance(seeded(5));
+  for (let i = 0; i < 960; i++) frame(b, balance, 740);
+  let slowest = Infinity;
+  for (let i = 0; i < 240; i++) {
+    balance.update(b, { x: 0, y: 740 }, t, dt);
+    slowest = Math.min(slowest, Math.hypot(b.vx, b.vy));
+  }
+  assert.ok(slowest > 740 * 0.8, `${slowest}`);
+
+  b.vx = b.vy = 0;
+  balance.bumped(b);
+  for (let i = 0; i < 24; i++) balance.update(b, { x: 0, y: 740 }, t, dt);
+  assert.ok(b.vy < 150, `${b.vy}`);
 });
 
 test('from standing to flying he builds up speed evenly', () => {

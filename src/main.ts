@@ -3,8 +3,9 @@ import '@fontsource/pixelify-sans/latin-700.css';
 import Phaser from 'phaser';
 import './style.css';
 import { VIEW_HEIGHT, VIEW_WIDTH } from './config.ts';
-import { TestRoom } from './scenes/test-room.ts';
+import { LevelScene } from './scenes/level-scene.ts';
 import { setupDebugPanel } from './ui/debug-panel.ts';
+import { setupHud } from './ui/hud.ts';
 import { setupMenus } from './ui/menus.ts';
 
 /** Every art pixel covers a whole number of real pixels, so they all get the same size. */
@@ -25,7 +26,7 @@ const phaser = new Phaser.Game({
   input: { keyboard: false, mouse: false, touch: false },
   audio: { noAudio: true },
   banner: false,
-  scene: TestRoom,
+  scene: LevelScene,
 });
 
 window.addEventListener('resize', () => {
@@ -35,4 +36,8 @@ window.addEventListener('resize', () => {
 });
 
 setupMenus();
+setupHud();
 setupDebugPanel();
+
+// For testing in the console while developing. Not in the published game.
+if (import.meta.env.DEV) Object.assign(window, { phaser });

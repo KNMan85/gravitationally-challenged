@@ -52,6 +52,10 @@ export function setupDebugPanel(): void {
   });
   window.addEventListener('keydown', (event) => { if (event.code === 'KeyP' && !event.repeat) toggle(); });
 
+  byId('debug-room').addEventListener('click', () => {
+    toggle();
+    game.changeRoom();
+  });
   byId('debug-close').addEventListener('click', toggle);
   byId('debug-reset').addEventListener('click', () => {
     resetTuning();

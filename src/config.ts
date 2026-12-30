@@ -7,11 +7,13 @@ export const DEFAULT_TUNING = {
   /** Roughly how long the upper body takes to tip over before the legs follow, in seconds. */
   startDelay: 1,
   /** Seconds the upper body takes to swing from one side to the other. The legs follow it. */
-  bodyDelay: 0.85,
+  bodyDelay: 0.45,
   /** How far he leans over backwards when he has to turn round. 0.5 = no more than when he walks. */
   backLean: 1.25,
   /** How fast the body turns once the upper body leans the new way, in degrees per second. */
-  turnSpeed: 260,
+  turnSpeed: 400,
+  /** Share of his speed he carries into a new direction, before the body has turned. */
+  momentum: 0.7,
   /** Three tiers on one smooth curve, in world units per second. */
   walkDeg: 15,
   walkSpeed: 300,
@@ -33,7 +35,7 @@ export const DEFAULT_TUNING = {
   /** How far he staggers from where he stopped, in world units. 0 = the feet stay put. */
   staggerRadius: 34,
   /** Which of the three recorded voices he has: 1, 2 or 3. */
-  voice: 1,
+  voice: 3,
 };
 
 export type Tuning = typeof DEFAULT_TUNING;
@@ -49,6 +51,7 @@ export const TUNING_RANGES: Record<TuningKey, [number, number, number, string]> 
   flyDeg: [30, 90, 1, 'Fly tilt (°)'],
   pickup: [300, 5000, 100, 'Pickup'],
   bodyDelay: [0, 2, 0.05, 'Body delay (s)'],
+  momentum: [0, 1, 0.05, 'Momentum'],
   backLean: [0.5, 1.6, 0.05, 'Back lean'],
   turnSpeed: [60, 1000, 20, 'Turn (°/s)'],
   startDelay: [0, 2, 0.05, 'Start delay (s)'],
@@ -69,6 +72,31 @@ export const VIEW_WIDTH = 200;
 /** Wide computer windows are sized by height instead. */
 export const VIEW_HEIGHT = 300;
 export const PLAYER_RADIUS = 13;
+
+/** Rules for damage, props and errands. Speeds are world units per second. */
+export const RULES = {
+  health: 100,
+  /** Slower than this never hurts. The damage then rises evenly up to `fullDamageSpeed`. */
+  safeSpeed: 420,
+  fullDamageSpeed: 1300,
+  wallDamage: 25,
+  propDamage: 8,
+  /** Seconds after a hit where only a harder hit counts. */
+  safeTime: 0.6,
+  foodHeals: 25,
+  beerHeals: 25,
+  /** Slower than this he only leans on the props. */
+  toppleSpeed: 130,
+  spotRadius: 50,
+  pickSeconds: 1.2,
+  paySeconds: 1.8,
+  /** He staggers less on a spot, so he can stand there. */
+  spotStagger: 0.4,
+  listLength: 4,
+  /** Each of these costs a star when it is passed. */
+  starTimes: [60, 120],
+  starDamage: [30, 80],
+};
 
 /** Raise the number when new defaults should replace what testers have saved on their phones. */
 const TUNING_STORE = 'gc.tuning.3';

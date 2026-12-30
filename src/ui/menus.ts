@@ -2,15 +2,19 @@ import { sound } from '../audio/sound.ts';
 import { setInvert, setSound, settings } from '../config.ts';
 import { game } from '../game-state.ts';
 import { byId } from './dom.ts';
+import { showResult } from './hud.ts';
 
-type Screen = 'start' | 'calibrate' | 'pause' | 'playing';
+type Screen = 'start' | 'calibrate' | 'pause' | 'result' | 'playing';
 
 const NO_ACCESS =
   'The game needs permission to feel the phone tilt. Close this tab, open the link again and tap Allow. Still stuck? Allow motion sensors for this page in the browser settings.';
 const NO_SENSOR = 'No tilt sensor found. Playing with the arrow keys or WASD. Shift to walk, Space to fly.';
 
+const HOW_TO = 'Stand still in the rings to get your groceries. Then pay at the checkout.';
+
 let screenNow: Screen = 'start';
 let calibratedFrom: Screen = 'start';
+let toastTimer = 0;
 let wakeLock: WakeLockSentinel | null = null;
 
 export function setupMenus(): void {
@@ -25,6 +29,15 @@ export function setupMenus(): void {
     game.resetRequested = true;
     show('playing');
   });
+  byId('again-button').addEventListener('click', () => {
+    sound.unlock();
+    game.resetRequested = true;
+    show('playing');
+  });
+  game.onResult = (result) => {
+    showResult(result);
+    show('result');
+  };
   byId('recalibrate-button').addEventListener('click', () => {
     calibratedFrom = 'pause';
     byId('calibrate-message').textContent = '';
@@ -70,7 +83,7 @@ const isTouchDevice = () => window.matchMedia('(pointer: coarse)').matches;
 
 function show(next: Screen): void {
   screenNow = next;
-  for (const name of ['start', 'calibrate', 'pause'] as const) byId(name).hidden = name !== next;
+  for (const name of ['start', 'calibrate', 'pause', 'result'] as const) byId(name).hidden = name !== next;
   byId('pause-button').hidden = next !== 'playing';
   byId('recalibrate-button').hidden = !game.input.sensor.hasData;
   updateRunning();
@@ -101,7 +114,7 @@ async function start(): Promise<void> {
     calibratedFrom = 'start';
     show('calibrate');
   } else {
-    toast(NO_SENSOR);
+    toast(`${NO_SENSOR} ${HOW_TO}`);
     show('playing');
   }
 }
@@ -115,7 +128,10 @@ async function calibrate(): Promise<void> {
   button.disabled = false;
   if (result === 'ok') {
     message.textContent = '';
-    if (calibratedFrom === 'start') game.resetRequested = true;
+    if (calibratedFrom === 'start') {
+      game.resetRequested = true;
+      toast(HOW_TO);
+    }
     show('playing');
   } else {
     message.textContent = result === 'unsteady'
@@ -150,5 +166,6 @@ function toast(text: string): void {
   const element = byId('toast');
   element.textContent = text;
   element.hidden = false;
-  setTimeout(() => { element.hidden = true; }, 5000);
+  clearTimeout(toastTimer);
+  toastTimer = window.setTimeout(() => { element.hidden = true; }, 6000);
 }

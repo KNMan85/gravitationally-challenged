@@ -15,6 +15,12 @@
     <button id="pause-button" aria-label="Pause" hidden>❚❚</button>
     <div id="toast" role="status" hidden></div>
 
+    <div id="hud" hidden>
+      <div class="health"><div id="health-fill"></div></div>
+      <div id="hud-time">0:00</div>
+      <ul id="hud-list"></ul>
+    </div>
+
     <section id="start" class="screen">
       <div class="card">
         <h1>Gravitationally Challenged</h1>
@@ -39,9 +45,18 @@
         <h2>Paused</h2>
         <button id="resume-button">Resume</button>
         <button id="recalibrate-button" class="secondary">Calibrate again</button>
-        <button id="restart-button" class="secondary">Back to the start</button>
+        <button id="restart-button" class="secondary">Start over</button>
         <label class="check"><input id="sound" type="checkbox" /> Sound</label>
         <label class="check"><input id="invert" type="checkbox" /> Invert tilt</label>
+      </div>
+    </section>
+
+    <section id="result" class="screen" hidden>
+      <div class="card">
+        <h2 id="result-title"></h2>
+        <div id="result-stars" class="stars"></div>
+        <p id="result-text"></p>
+        <button id="again-button">Play again</button>
       </div>
     </section>
 
@@ -61,6 +76,7 @@
       <div class="debug-buttons">
         <button id="debug-copy">Copy values</button>
         <button id="debug-reset" class="secondary">Reset</button>
+        <button id="debug-room" class="secondary">Change room</button>
         <button id="debug-close" class="secondary">Close</button>
       </div>
     </aside>

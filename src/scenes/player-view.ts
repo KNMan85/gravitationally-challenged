@@ -3,6 +3,7 @@ import { PLAYER_SIZE, drawPlayer } from '../art/player-art.ts';
 import { PixelBuffer } from '../art/pixel-buffer.ts';
 import { UNITS_PER_PIXEL, tuning } from '../config.ts';
 import type { Balance } from '../core/balance.ts';
+import { freshCanvas } from './canvas.ts';
 import type { Body } from '../core/motion.ts';
 import type { Vec2 } from '../core/tilt.ts';
 
@@ -28,7 +29,7 @@ export class PlayerView {
   private image: Phaser.GameObjects.Image;
 
   constructor(scene: Phaser.Scene) {
-    this.texture = scene.textures.createCanvas('player', PLAYER_SIZE, PLAYER_SIZE)!;
+    this.texture = freshCanvas(scene, 'player', PLAYER_SIZE, PLAYER_SIZE);
     this.image = scene.add.image(0, 0, 'player').setOrigin(0).setDepth(10);
   }
 

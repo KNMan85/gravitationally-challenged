@@ -12,9 +12,10 @@ const STOP_SPEED = 4;
  *
  * `wanted` is what the player asks for. `steer` is where the upper body leans: the legs run that way,
  * with full power at length 1. He builds up speed evenly (`pickup`), so he walks before he runs and
- * runs before he flies. He keeps gliding, but tilting back brakes hard.
+ * runs before he flies. Speed he already had can be carried into a new direction (`carry`). He keeps
+ * gliding, but tilting back brakes hard.
  */
-export function accelerate(body: Body, wanted: Vec2, t: MotionTuning, dt: number, steer?: Vec2): void {
+export function accelerate(body: Body, wanted: Vec2, t: MotionTuning, dt: number, steer?: Vec2, carry = 0): void {
   const speed = Math.hypot(body.vx, body.vy);
   const wantedSpeed = Math.hypot(wanted.x, wanted.y);
   const grip = Math.min(1, wantedSpeed / t.walkSpeed);
@@ -37,7 +38,7 @@ export function accelerate(body: Body, wanted: Vec2, t: MotionTuning, dt: number
     const already = Math.max(0, body.vx * x + body.vy * y);
     // The first steps are the slow ones.
     const pickup = t.pickup * (0.4 + 0.6 * Math.min(1, speed / t.runSpeed));
-    const target = Math.min(wantedSpeed * Math.min(1, power), already + pickup * time);
+    const target = Math.min(wantedSpeed * Math.min(1, power), Math.max(carry, already + pickup * time));
     targetX = x * target;
     targetY = y * target;
   }

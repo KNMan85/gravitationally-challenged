@@ -7,6 +7,7 @@ export interface BalanceTuning extends MotionTuning, TiltTiers {
   bodyDelay: number;
   backLean: number;
   turnSpeed: number;
+  momentum: number;
   staggerRadius: number;
 }
 
@@ -33,6 +34,8 @@ export class Balance {
   /** Taking a small step by himself. */
   stepping = false;
 
+  /** The speed he had a moment ago. Fades quickly. */
+  private carried = 0;
   private turning = false;
   private anchor: Vec2 | null = null;
   private phase: 'rest' | 'tip' | 'step' = 'rest';
@@ -48,9 +51,15 @@ export class Balance {
   /** Sets the velocity of the body. Move it afterwards. */
   update(body: Body, wanted: Vec2, t: BalanceTuning, dt: number): void {
     const pull = Math.hypot(wanted.x, wanted.y);
+    this.carried = Math.max(Math.hypot(body.vx, body.vy), this.carried * Math.exp(-dt / 0.8));
     if (pull > 0) this.tilted(body, wanted, pull, t, dt);
     else if (this.going) this.glide(body, t, dt);
     else this.idle(body, t, dt);
+  }
+
+  /** He hit something: the speed is gone, not saved for the next turn. */
+  bumped(body: Body): void {
+    this.carried = Math.hypot(body.vx, body.vy);
   }
 
   private tilted(body: Body, wanted: Vec2, pull: number, t: BalanceTuning, dt: number): void {
@@ -89,8 +98,10 @@ export class Balance {
       accelerate(body, { x: 0, y: 0 }, t, dt); // Was stopping, changed his mind: just glide on.
     } else {
       const ahead = Math.cos(this.facing - Math.atan2(lean.y, lean.x));
-      const legs = Math.max(0, Math.min(1, (ahead + 0.1) / 0.8)) / forward;
-      accelerate(body, wanted, t, dt, { x: lean.x * legs, y: lean.y * legs });
+      // With momentum he stumbles on, also sideways and backwards, until the body has turned.
+      const legs = (1.4 * Math.max(t.momentum, Math.min(1, (ahead + 0.1) / 0.8))) / forward;
+      const carry = this.carried * t.momentum * (1 - 0.4 * this.turnedAway);
+      accelerate(body, wanted, t, dt, { x: lean.x * legs, y: lean.y * legs }, carry);
     }
   }
 

@@ -1,6 +1,7 @@
 import { PixelBuffer } from './pixel-buffer.ts';
 
-export type BlockKind = 'wall' | 'crate' | 'beer';
+export type BlockKind = 'wall' | 'crate' | 'beer' | 'shelf' | 'fridge' | 'produce' | 'counter';
+export type FloorKind = 'old' | 'store';
 /** Position and size in art pixels. */
 export interface Block { x: number; y: number; w: number; h: number; kind: BlockKind }
 
@@ -13,15 +14,17 @@ function noise(x: number, y: number): number {
   return n - Math.floor(n);
 }
 
-export function drawRoom(width: number, height: number, blocks: readonly Block[]): PixelBuffer {
+interface Mark { x: number; y: number; w: number; h: number }
+
+export function drawRoom(
+  width: number, height: number, floor: FloorKind, blocks: readonly Block[], marks: readonly Mark[],
+): PixelBuffer {
   const b = new PixelBuffer(width, height);
-  drawFloor(b);
+  if (floor === 'store') drawStoreFloor(b);
+  else drawFloor(b);
+  for (const m of marks) drawMat(b, m);
   for (const k of blocks) b.darken(k.x + 2, k.y + 3, k.w, k.h, 0.68);
-  for (const k of blocks) {
-    if (k.kind === 'wall') drawWall(b, k);
-    else if (k.kind === 'crate') drawCrate(b, k);
-    else drawBeerCrates(b, k);
-  }
+  for (const k of blocks) DRAW[k.kind](b, k);
   return b;
 }
 
@@ -109,4 +112,139 @@ function drawBeerCrates(b: PixelBuffer, k: Block): void {
       b.frame(x, y, size, size, INK);
     }
   }
+}
+
+const DRAW: Record<BlockKind, (b: PixelBuffer, k: Block) => void> = {
+  wall: drawWall,
+  crate: drawCrate,
+  beer: drawBeerCrates,
+  shelf: drawShelf,
+  fridge: drawFridge,
+  produce: drawProduce,
+  counter: drawCounter,
+};
+
+function drawStoreFloor(b: PixelBuffer): void {
+  for (let y = 0; y < b.height; y++) {
+    for (let x = 0; x < b.width; x++) {
+      const dark = (Math.floor(x / TILE) + Math.floor(y / TILE)) % 2 === 1;
+      const inX = x % TILE;
+      const inY = y % TILE;
+      const n = noise(x, y);
+      let color = dark ? 0xc2d4d2 : 0xe6ebdf;
+      if (inX === 0 || inY === 0) color = dark ? 0xadc2c2 : 0xd0d9cf;
+      else if (n > 0.985) color = dark ? 0xb3c8c8 : 0xd6dfd4;
+      // A little shine in the light tiles.
+      else if (!dark && inX + inY > 9 && inX + inY < 13 && inX > 2 && inX < 9) color = 0xf6f8ee;
+      b.set(x, y, color);
+    }
+  }
+}
+
+function drawMat(b: PixelBuffer, k: Mark): void {
+  b.rect(k.x, k.y, k.w, k.h, 0x4a5568);
+  b.frame(k.x + 1, k.y + 1, k.w - 2, k.h - 2, 0x6b7a90);
+  for (let y = 3; y < k.h - 3; y++) {
+    for (let x = 3; x < k.w - 3; x++) if ((x + y) % 4 === 0) b.set(k.x + x, k.y + y, 0x3b4456);
+  }
+}
+
+const GOODS = [0xd93a34, 0xf2c14e, 0x3f8f4c, 0x3d7fc4, 0xe8804a, 0xf6f1e0, 0x8a4fa0, 0x6cc0c8];
+
+function shade(color: number, factor: number): number {
+  const part = (shift: number) => Math.min(255, Math.round(((color >> shift) & 255) * factor)) << shift;
+  return part(16) | part(8) | part(0);
+}
+
+/** Rack seen from above, with goods along both long sides. */
+function drawShelf(b: PixelBuffer, k: Block): void {
+  b.rect(k.x, k.y, k.w, k.h, 0x6d7488);
+  const middle = Math.floor(k.w / 2);
+  b.rect(k.x + middle - 2, k.y + 1, 4, k.h - 2, 0xa9b0c0);
+  b.rect(k.x + middle - 2, k.y + 1, 1, k.h - 2, 0xd3d8e2);
+  const depth = middle - 5;
+  for (const [side, x0] of [[0, k.x + 2], [1, k.x + middle + 3]] as const) {
+    let y = k.y + 2;
+    while (y < k.y + k.h - 5) {
+      // The same product for a stretch, then the next one.
+      const stretch = 3 + Math.floor(noise(y + side * 57, k.x) * 4);
+      const color = GOODS[Math.floor(noise(k.x + side * 31, y) * GOODS.length)]!;
+      const size = 3 + Math.floor(noise(y, side + k.x) * 2);
+      for (let i = 0; i < stretch && y < k.y + k.h - size - 1; i++, y += size + 1) {
+        for (let x = 0; x + size <= depth; x += size + 1) {
+          if (noise(x0 + x, y) < 0.08) continue;
+          b.rect(x0 + x, y, size, size, shade(color, 0.7));
+          b.rect(x0 + x, y, size - 1, size - 1, color);
+          b.set(x0 + x, y, shade(color, 1.35));
+        }
+      }
+      y += 1;
+    }
+  }
+  b.frame(k.x, k.y, k.w, k.h, INK);
+}
+
+function drawFridge(b: PixelBuffer, k: Block): void {
+  b.rect(k.x, k.y, k.w, k.h, 0xdfe7ee);
+  const doors = Math.max(1, Math.round(k.w / 40));
+  const width = Math.floor((k.w - 2) / doors);
+  for (let d = 0; d < doors; d++) {
+    const x0 = k.x + 2 + d * width;
+    for (let y = 4; y < k.h - 5; y++) {
+      for (let x = 0; x < width - 3; x++) {
+        const good = noise(Math.floor(x / 4) + x0, Math.floor(y / 5) + 3);
+        const gap = x % 4 === 3 || y % 5 === 4;
+        let color = gap ? 0x3f6e8c : shade(GOODS[Math.floor(good * GOODS.length)]!, 0.85);
+        if ((x + y) % 17 < 3) color = 0xbfe3ee;
+        b.set(x0 + x, k.y + y, color);
+      }
+    }
+    b.frame(x0 - 1, k.y + 3, width - 1, k.h - 7, 0x8fb7c9);
+  }
+  b.rect(k.x + 1, k.y + k.h - 4, k.w - 2, 1, 0xffffff);
+  b.rect(k.x + 1, k.y + k.h - 3, k.w - 2, 2, 0xa8b8c6);
+  b.frame(k.x, k.y, k.w, k.h, INK);
+}
+
+function drawProduce(b: PixelBuffer, k: Block): void {
+  b.rect(k.x, k.y, k.w, k.h, 0x9a6233);
+  const fruits = [0xd93a34, 0xf2c14e, 0x6cb04c, 0xe8804a, 0x8a4fa0, 0x9ccc52];
+  const w = Math.floor((k.w - 2) / 3);
+  const h = Math.floor((k.h - 2) / 2);
+  for (let row = 0; row < 2; row++) {
+    for (let col = 0; col < 3; col++) {
+      const x0 = k.x + 1 + col * w;
+      const y0 = k.y + 1 + row * h;
+      const color = fruits[Math.floor(noise(k.x + col * 7, k.y + row * 13) * fruits.length)]!;
+      b.rect(x0 + 1, y0 + 1, w - 2, h - 2, shade(color, 0.45));
+      for (let y = 4; y < h - 2; y += 4) {
+        for (let x = 4; x < w - 2; x += 4) {
+          const cx = x0 + x + ((y / 4) % 2);
+          b.disc(cx, y0 + y, 2.2, shade(color, 0.75));
+          b.disc(cx - 0.4, y0 + y - 0.4, 1.6, color);
+          b.set(Math.floor(cx) - 1, y0 + y - 1, shade(color, 1.4));
+        }
+      }
+      b.frame(x0, y0, w, h, 0xc88a4c);
+    }
+  }
+  b.frame(k.x, k.y, k.w, k.h, INK);
+}
+
+/** Checkout with a belt and a till. */
+function drawCounter(b: PixelBuffer, k: Block): void {
+  b.rect(k.x, k.y, k.w, k.h, 0xc9ced8);
+  b.rect(k.x + 1, k.y + 1, k.w - 2, 1, 0xffffff);
+  b.rect(k.x + 5, k.y + 4, k.w - 10, k.h - 30, 0x33343f);
+  for (let y = 6; y < k.h - 28; y += 5) b.rect(k.x + 6, k.y + y, k.w - 12, 1, 0x4c4e5c);
+  for (let i = 0; i < 4; i++) {
+    const color = GOODS[Math.floor(noise(k.x, i * 9) * GOODS.length)]!;
+    b.rect(k.x + 8 + (i % 2) * 5, k.y + 8 + i * 9, 5, 6, color);
+    b.rect(k.x + 8 + (i % 2) * 5, k.y + 8 + i * 9, 5, 1, shade(color, 1.35));
+  }
+  const y = k.y + k.h - 22;
+  b.rect(k.x + 4, y, k.w - 8, 16, 0x4a5568);
+  b.rect(k.x + 6, y + 2, k.w - 12, 5, 0x7ee08a);
+  for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) b.rect(k.x + 7 + i * 4, y + 9 + j * 3, 2, 2, 0xf6f1e0);
+  b.frame(k.x, k.y, k.w, k.h, INK);
 }

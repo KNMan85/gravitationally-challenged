@@ -87,7 +87,7 @@ button.secondary:active { box-shadow: inset 4px 4px #b5a581; }
 #toast {
   position: fixed;
   z-index: 16;
-  top: calc(70px + env(safe-area-inset-top));
+  top: calc(200px + env(safe-area-inset-top));
   left: 50%;
   width: min(90%, 420px);
   translate: -50%;
@@ -124,3 +124,31 @@ button.secondary:active { box-shadow: inset 4px 4px #b5a581; }
 #debug-sliders .changed output { color: #f0b429; font-weight: 700; }
 .debug-buttons { display: flex; gap: 8px; margin-top: 8px; }
 .debug-buttons button { flex: 1; min-height: 44px; padding: 6px; font-size: 15px; }
+
+#hud {
+  position: fixed;
+  z-index: 10;
+  top: calc(10px + env(safe-area-inset-top));
+  left: calc(10px + env(safe-area-inset-left));
+  width: 178px;
+  padding: 8px 10px;
+  border: 4px solid var(--ink);
+  background: rgb(246 241 224 / 92%);
+  font-size: 17px;
+  line-height: 1.3;
+  pointer-events: none;
+}
+.health { height: 16px; border: 3px solid var(--ink); background: #6b5a5a; }
+#health-fill { height: 100%; background: #4fa552; box-shadow: inset 0 3px #86cf77; }
+#health-fill.low { background: var(--red); box-shadow: inset 0 3px #ee7a66; }
+#hud-time { margin: 4px 0 2px; font-size: 20px; font-weight: 700; }
+#hud-list { margin: 0; padding: 0; list-style: none; }
+#hud-list li::before { content: '□ '; font-family: ui-monospace, Consolas, monospace; }
+#hud-list li.done { color: #7b8a6d; text-decoration: line-through; }
+#hud-list li.done::before { content: '■ '; }
+#hud-list li.now { color: var(--red); font-weight: 700; }
+.stars { display: flex; justify-content: center; gap: 10px; margin: 0 0 14px; }
+.stars svg { width: 60px; height: 60px; shape-rendering: crispEdges; }
+#result-text { white-space: pre-line; }
+.debug-buttons { flex-wrap: wrap; }
+.debug-buttons button { flex-basis: 40%; }
