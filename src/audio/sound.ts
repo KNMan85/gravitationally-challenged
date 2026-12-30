@@ -4,6 +4,8 @@ import { ShuffleBag } from '../core/shuffle-bag.ts';
 /** Files are named <group>-<number>.mp3. Add a file and the group gets one more variation. */
 const FILES = import.meta.glob<string>('../assets/sfx/*.mp3', { eager: true, query: '?url', import: 'default' });
 
+const LOOPS = import.meta.glob<string>('../assets/ambience/*.mp3', { eager: true, query: '?url', import: 'default' });
+
 interface Clip {
   name: string;
   buffer: AudioBuffer;
@@ -13,6 +15,7 @@ interface Clip {
   level: number;
 }
 
+const AMBIENCE_VOLUME = 0.35;
 /** Leaves room for several sounds at once. */
 const MASTER_VOLUME = 0.7;
 const TARGET_LOUDNESS = 0.22;
@@ -23,6 +26,9 @@ class Sound {
   lastPlayed: string[] = [];
   private context: AudioContext | null = null;
   private master: GainNode | null = null;
+  private loops = new Map<string, AudioBuffer>();
+  private wantedLoop: string | null = null;
+  private playing: { name: string; source: AudioBufferSourceNode; gain: GainNode } | null = null;
   private groups = new Map<string, ShuffleBag<Clip>>();
 
   /** Must be called from a tap: phones keep the sound off until then. */
@@ -48,15 +54,42 @@ class Sound {
     if (this.master) this.master.gain.value = settings.sound ? MASTER_VOLUME : 0;
   }
 
+  /** Background sound of the room he is in. Null = quiet. */
+  ambience(name: string | null): void {
+    this.wantedLoop = name;
+    const { context, master } = this;
+    if (!context || !master || this.playing?.name === name) return;
+    if (this.playing) {
+      const { source, gain } = this.playing;
+      gain.gain.setTargetAtTime(0, context.currentTime, 0.2);
+      source.stop(context.currentTime + 1);
+      this.playing = null;
+    }
+    const buffer = name ? this.loops.get(name) : undefined;
+    if (!name || !buffer) return;
+    const source = context.createBufferSource();
+    source.buffer = buffer;
+    source.loop = true;
+    // MP3 files get a little silence at both ends.
+    source.loopStart = 0.06;
+    source.loopEnd = buffer.duration - 0.06;
+    const gain = context.createGain();
+    gain.gain.value = 0;
+    gain.gain.setTargetAtTime(AMBIENCE_VOLUME * measure(buffer).level, context.currentTime, 0.5);
+    source.connect(gain).connect(master);
+    source.start(0, 0.06);
+    this.playing = { name, source, gain };
+  }
+
   /** `spread` is how much the pitch may vary, 0.1 = 10 % up or down. */
-  play(group: string, volume: number, spread = 0.08): void {
+  play(group: string, volume: number, spread = 0.08, pitch = 1): void {
     const { context, master } = this;
     if (!context || !master || context.state !== 'running') return;
     const clip = this.groups.get(group)?.next();
     if (!clip) return;
     const source = context.createBufferSource();
     source.buffer = clip.buffer;
-    source.playbackRate.value = 1 + (Math.random() * 2 - 1) * spread;
+    source.playbackRate.value = pitch * (1 + (Math.random() * 2 - 1) * spread);
     const gain = context.createGain();
     gain.gain.value = volume * clip.level * (0.9 + Math.random() * 0.2);
     source.connect(gain).connect(master);
@@ -84,6 +117,15 @@ class Sound {
   }
 
   private async load(context: AudioContext): Promise<void> {
+    void Promise.all(Object.entries(LOOPS).map(async ([path, url]) => {
+      try {
+        const buffer = await context.decodeAudioData(await (await fetch(url)).arrayBuffer());
+        this.loops.set(path.split('/').pop()!.replace('.mp3', ''), buffer);
+        this.ambience(this.wantedLoop);
+      } catch {
+        // Then it is just quiet.
+      }
+    }));
     const clips = await Promise.all(Object.entries(FILES).map(async ([path, url]) => {
       const name = path.split('/').pop()!.replace('.mp3', '');
       try {

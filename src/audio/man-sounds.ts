@@ -1,10 +1,13 @@
 import type { BlockKind } from '../art/room-art.ts';
 import { tuning } from '../config.ts';
+import type { CrowdHit } from '../core/crowd.ts';
 import type { PropSound } from '../core/props.ts';
 import { sound } from './sound.ts';
 
 const MATERIAL: Record<BlockKind, string> = {
   wall: 'brick', crate: 'wood', beer: 'glass', shelf: 'wood', fridge: 'glass', produce: 'wood', counter: 'metal',
+  bed: 'body', cabinet: 'wood', kitchen: 'wood', icebox: 'metal', table: 'wood', sofa: 'body', tv: 'glass', door: 'wood', rail: 'metal',
+  house: 'brick', market: 'brick', tree: 'wood', fountain: 'brick', bench: 'wood', stand: 'metal', edge: 'body',
 };
 const VOICES = ['a', 'b', 'c'];
 
@@ -66,3 +69,32 @@ export const playFainted = () => {
   sound.play(`voice-${VOICES[Math.round(tuning.voice) - 1] ?? 'c'}-big`, 1, 0.05);
   sound.beep([392, 349, 311, 262], 0.1, 0.2);
 };
+
+/** He meets somebody in town. The others have the voices he does not use. */
+export function playCrowdHit(hit: CrowdHit): void {
+  const force = Math.min(1, hit.impact / 700);
+  const others = VOICES.filter((_, i) => i !== Math.round(tuning.voice) - 1);
+  sound.play('body', 0.3 + 0.6 * force, 0.15);
+  if (hit.who === 'car') {
+    sound.play('car', 0.3 + 0.7 * force, 0.1);
+    grunt(500 + hit.impact);
+    return;
+  }
+  if (hit.who === 'bike') sound.play('bike', 0.6, 0.15);
+  // Old people sound deeper, the parent with the pram a little lighter.
+  const pitch = hit.who === 'old' ? 0.85 : hit.who === 'stroller' ? 1.25 : 1;
+  sound.play(`voice-${others[Math.floor(Math.random() * others.length)]}-oof`, 0.6, 0.12, pitch);
+  if (hit.who === 'muscle' || Math.random() < 0.4) grunt(hit.impact);
+}
+
+export const playHonk = (loud: number) => sound.beep([415, 415, 415], 0.13 * loud, 0.13);
+export const playBell = (loud: number) => sound.beep([2637, 2093, 2637, 2093], 0.07 * loud, 0.06);
+export function playFalling(): void {
+  sound.play(`voice-${VOICES[Math.round(tuning.voice) - 1] ?? 'c'}-big`, 1, 0.05);
+  sound.beep([1200, 1070, 950, 850, 760, 670, 600, 530], 0.07, 0.07);
+}
+export function playLanded(): void {
+  sound.play('boom', 0.9, 0.08);
+  sound.play('body', 1, 0.1);
+}
+export const playDoor = () => sound.play('wood', 0.35, 0.1);

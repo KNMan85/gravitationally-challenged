@@ -1,4 +1,4 @@
-import { block, outerWalls, type Level } from './level.ts';
+import { UP, block, outerWalls, type Level } from './level.ts';
 
 const W = 1200;
 const H = 1640;
@@ -10,8 +10,8 @@ export const SUPERMARKET: Level = {
   name: 'supermarket',
   w: W,
   h: H,
-  start: { x: 940, y: 1530 },
   floor: 'store',
+  places: { entrance: { x: 940, y: 1520, facing: UP, door: { x: 875, y: 1580, w: 130, h: 50 } } },
   obstacles: [
     // Along the walls
     block('fridge', 60, 20, 320, 56), block('fridge', 440, 20, 320, 56), block('fridge', 820, 20, 320, 56),
@@ -24,6 +24,7 @@ export const SUPERMARKET: Level = {
     // Checkouts
     ...[200, 360, 520, 680].map((x) => block('counter', x, 1230, 50, 150)),
     ...outerWalls(W, H),
+    block('door', 870, H - 20, 140, 20),
   ],
   props: [
     ...ROWS.map((x) => ({ kind: 'cans' as const, x: x + SHELF / 2, y: 556 })),
@@ -43,7 +44,11 @@ export const SUPERMARKET: Level = {
     { kind: 'beer', x: 355, y: 1010 }, { kind: 'food', x: 600, y: 530 },
     { kind: 'beer', x: 1060, y: 520 }, { kind: 'food', x: 110, y: 1130 },
   ],
-  marks: [{ x: 860, y: 1540, w: 160, h: 80 }],
+  marks: [{ x: 860, y: 1560, w: 160, h: 60 }],
+  holes: [],
+  slopes: [],
+  signs: [],
+  ambience: 'store',
   shopping: {
     items: [
       { id: 'milk', label: 'Milk', x: 220, y: 134 },

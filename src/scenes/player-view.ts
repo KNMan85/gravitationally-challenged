@@ -18,6 +18,8 @@ export class PlayerView {
   /** Position in whole art pixels. */
   x = 0;
   y = 0;
+  /** He has the groceries with him. */
+  bag = false;
   private stride = 0;
   private time = 0;
   private untilFrame = 0;
@@ -30,11 +32,16 @@ export class PlayerView {
 
   constructor(scene: Phaser.Scene) {
     this.texture = freshCanvas(scene, 'player', PLAYER_SIZE, PLAYER_SIZE);
-    this.image = scene.add.image(0, 0, 'player').setOrigin(0).setDepth(10);
+    this.image = scene.add.image(0, 0, 'player').setDepth(10);
   }
 
   bump(strength: number): void {
     this.hit = Math.max(this.hit, strength);
+  }
+
+  /** 0 = on the floor, 1 = gone down the hole. */
+  fall(done: number): void {
+    this.image.setScale(1 - done).setRotation(Math.round(done * 10) * 0.6).setVisible(done < 1);
   }
 
   update(body: Body, wanted: Vec2, balance: Balance, dt: number): void {
@@ -55,7 +62,7 @@ export class PlayerView {
 
     this.x = Math.round(body.x / UNITS_PER_PIXEL);
     this.y = Math.round(body.y / UNITS_PER_PIXEL);
-    this.image.setPosition(this.x - PLAYER_SIZE / 2, this.y - PLAYER_SIZE / 2);
+    this.image.setPosition(this.x, this.y);
 
     this.untilFrame -= dt;
     if (this.untilFrame > 0) return;
@@ -83,6 +90,7 @@ export class PlayerView {
       lean: { x: leanX, y: leanY },
       arms: { x: arms.x - leanX * counter, y: arms.y - leanY * counter },
       spread: [flail(-1), flail(1)],
+      bag: this.bag,
     });
     this.texture.context.putImageData(this.buffer.toImageData(), 0, 0);
     this.texture.refresh();

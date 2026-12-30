@@ -62,6 +62,14 @@ export class Balance {
     this.carried = Math.hypot(body.vx, body.vy);
   }
 
+  /** Somebody shoved him: he flies off that way and cannot take a step first. */
+  thrown(body: Body): void {
+    this.stepping = false;
+    this.anchor = null;
+    this.going = true;
+    this.bumped(body);
+  }
+
   private tilted(body: Body, wanted: Vec2, pull: number, t: BalanceTuning, dt: number): void {
     if (this.stepping) body.vx = body.vy = 0;
     this.stepping = false;

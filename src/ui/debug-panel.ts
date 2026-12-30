@@ -54,7 +54,7 @@ export function setupDebugPanel(): void {
 
   byId('debug-room').addEventListener('click', () => {
     toggle();
-    game.changeRoom();
+    game.request = 'skip';
   });
   byId('debug-close').addEventListener('click', toggle);
   byId('debug-reset').addEventListener('click', () => {

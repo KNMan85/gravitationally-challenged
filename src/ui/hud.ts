@@ -16,19 +16,17 @@ export function setupHud(): void {
   let shown = '';
   const tick = () => {
     requestAnimationFrame(tick);
-    const { round } = game;
-    hud.hidden = !round || !game.running;
-    if (!round) return;
-    const { shopping, health } = round;
+    const { tasks } = game;
+    const { health } = game.trip;
+    hud.hidden = !tasks || !game.running;
+    if (!tasks) return;
     fill.style.width = `${(health.value / RULES.health) * 100}%`;
     fill.classList.toggle('low', health.value <= RULES.health * 0.3);
-    time.textContent = clock(shopping.time);
-    const rows = shopping.list.map((e) => ({ text: e.label, state: e.done ? 'done' : '' }));
-    if (shopping.readyToPay) rows.push({ text: shopping.checkout.label, state: 'now' });
-    const key = JSON.stringify(rows);
+    time.textContent = clock(game.trip.time);
+    const key = JSON.stringify(tasks);
     if (key === shown) return;
     shown = key;
-    list.replaceChildren(...rows.map(({ text, state }) => {
+    list.replaceChildren(...tasks.map(({ text, state }) => {
       const item = document.createElement('li');
       item.textContent = text;
       item.className = state;
@@ -51,9 +49,7 @@ export function showResult(result: Result): void {
   stars.hidden = !result.won;
   stars.innerHTML = [1, 2, 3].map((n) => star(n <= result.stars)).join('');
   stars.setAttribute('aria-label', `${result.stars} of 3 stars`);
-  byId('result-title').textContent = result.won ? 'Groceries done!' : 'He passed out';
-  byId('result-text').textContent = result.won
-    ? `Time ${clock(result.seconds)}\nDamage ${Math.round(result.damage)}`
-    : 'Too many hard knocks. Food and beer help.';
+  byId('result-title').textContent = result.title;
+  byId('result-text').textContent = result.text;
   byId('again-button').textContent = result.won ? 'Play again' : 'Try again';
 }

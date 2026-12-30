@@ -43,6 +43,17 @@ export const STANDING: Record<PropKind, () => PixelBuffer> = {
     b.disc(13, 13, 5.5, 0xb0603a);
     leaves(b, 13, 13, 10);
   }),
+  cone: () => image(14, 14, (b) => {
+    b.rect(2, 2, 10, 10, 0xb84a24);
+    b.disc(7, 7, 4.4, 0xe8703a);
+    b.disc(7, 7, 3, 0xf6f1e0);
+    b.disc(7, 7, 1.8, 0xe8703a);
+  }),
+  trash: () => image(20, 20, (b) => {
+    b.disc(10, 10, 7.6, 0x4c6a5a);
+    b.disc(10, 10, 5.8, 0x26302e);
+    for (const [x, y, c] of [[8, 8, 0xf6f1e0], [12, 9, 0xd93a34], [9, 12, 0xf2c14e], [12, 13, 0x8b93a5]] as const) b.rect(x - 1, y - 1, 3, 2, c);
+  }),
   cart: () => image(18, 28, (b) => cart(b)),
 };
 
@@ -85,6 +96,18 @@ export const PIECE: Record<PropKind, (variant: number) => PixelBuffer> = {
     b.rect(3, 6, 8, 8, 0xb0603a);
     b.rect(3, 6, 2, 8, 0xd0805a);
     leaves(b, 18, 10, 8);
+  }),
+  cone: () => image(18, 14, (b) => {
+    b.rect(2, 2, 3, 10, 0xb84a24);
+    for (let i = 0; i < 11; i++) b.rect(5 + i, 3 + Math.floor(i / 3), 1, 8 - 2 * Math.floor(i / 3), i > 3 && i < 7 ? 0xf6f1e0 : 0xe8703a);
+  }),
+  trash: (v) => v === 0 ? image(18, 18, (b) => {
+    b.rect(2, 4, 14, 10, 0x4c6a5a);
+    b.rect(2, 4, 14, 2, 0x6f9080);
+    b.rect(14, 5, 2, 8, 0x26302e);
+  }) : image(8, 8, (b) => {
+    b.rect(1, 2, 5, 4, [0xf6f1e0, 0xd93a34, 0xf2c14e, 0x8b93a5, 0x6cb04c][v % 5]!);
+    b.rect(2, 1, 3, 1, 0xc3c3cc);
   }),
   cart: () => image(18, 28, (b) => cart(b)),
 };
@@ -179,6 +202,13 @@ export const ICONS: Record<string, () => PixelBuffer> = {
     b.disc(8, 7, 5.4, 0xf6f8ff);
     b.disc(8, 7, 2, 0xb09a80);
     b.rect(10, 7, 4, 7, 0xe3e8f2);
+  }),
+  fridge: () => image(16, 16, (b) => {
+    b.rect(3, 1, 10, 14, 0xe6edf4);
+    b.rect(3, 6, 10, 1, 0x8b93a5);
+    b.rect(5, 3, 1, 2, 0x5f6a80);
+    b.rect(5, 8, 1, 4, 0x5f6a80);
+    b.rect(9, 9, 2, 2, 0xd93a34);
   }),
   checkout: () => image(16, 16, (b) => {
     b.disc(8, 8, 6, 0xe0a030);

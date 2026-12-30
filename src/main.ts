@@ -3,6 +3,7 @@ import '@fontsource/pixelify-sans/latin-700.css';
 import Phaser from 'phaser';
 import './style.css';
 import { VIEW_HEIGHT, VIEW_WIDTH } from './config.ts';
+import { game } from './game-state.ts';
 import { LevelScene } from './scenes/level-scene.ts';
 import { setupDebugPanel } from './ui/debug-panel.ts';
 import { setupHud } from './ui/hud.ts';
@@ -40,4 +41,4 @@ setupHud();
 setupDebugPanel();
 
 // For testing in the console while developing. Not in the published game.
-if (import.meta.env.DEV) Object.assign(window, { phaser });
+if (import.meta.env.DEV) Object.assign(window, { phaser, game });

@@ -1,4 +1,4 @@
-import { block, outerWalls, type Level } from './level.ts';
+import { DOWN, block, outerWalls, type Level } from './level.ts';
 
 const W = 1000;
 const H = 1400;
@@ -12,8 +12,8 @@ export const TEST_ROOM: Level = {
   name: 'test-room',
   w: W,
   h: H,
-  start: { x: 500, y: 1130 },
   floor: 'old',
+  places: { start: { x: 500, y: 1130, facing: DOWN } },
   obstacles: [
     // Open floor at the bottom, with two gaps up to the rest
     wall(T, 900, 220, T), wall(380, 900, 240, T), wall(760, 900, 220, T),
@@ -30,4 +30,7 @@ export const TEST_ROOM: Level = {
   props: [],
   pickups: [],
   marks: [],
+  holes: [],
+  slopes: [],
+  signs: [],
 };

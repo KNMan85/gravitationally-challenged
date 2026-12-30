@@ -1,30 +1,57 @@
+import { UNITS_PER_PIXEL } from '../config.ts';
+import type { Level } from '../levels/level.ts';
+import {
+  drawBed, drawCabinet, drawConcreteFloor, drawDoor, drawGap, drawIcebox, drawKitchen, drawRail, drawShaft, drawSofa, drawSteps,
+  drawTable, drawTv, drawWoodFloor,
+} from './home-art.ts';
+import { INK, drawText, noise, shade, textWidth } from './paint.ts';
 import { PixelBuffer } from './pixel-buffer.ts';
+import {
+  drawBench, drawFountain, drawHouse, drawManhole, drawMarket, drawStand, drawTownFloor, drawTree,
+} from './town-art.ts';
 
-export type BlockKind = 'wall' | 'crate' | 'beer' | 'shelf' | 'fridge' | 'produce' | 'counter';
-export type FloorKind = 'old' | 'store';
+export type BlockKind =
+  | 'wall' | 'crate' | 'beer' | 'shelf' | 'fridge' | 'produce' | 'counter'
+  | 'bed' | 'cabinet' | 'kitchen' | 'icebox' | 'table' | 'sofa' | 'tv' | 'door' | 'rail'
+  | 'house' | 'market' | 'tree' | 'fountain' | 'bench' | 'stand' | 'edge';
+export type FloorKind = 'old' | 'store' | 'wood' | 'concrete' | 'town';
+interface Box { x: number; y: number; w: number; h: number }
 /** Position and size in art pixels. */
-export interface Block { x: number; y: number; w: number; h: number; kind: BlockKind }
+export interface Block extends Box { kind: BlockKind }
 
-const INK = 0x2a2030;
 const TILE = 20;
 
-/** Same "random" value for the same pixel every time. */
-function noise(x: number, y: number): number {
-  const n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
-  return n - Math.floor(n);
-}
+/** No square shadow under these. */
+const FLAT_OR_ROUND = new Set<BlockKind>(['rail', 'door', 'tree', 'fountain']);
 
-interface Mark { x: number; y: number; w: number; h: number }
+const px = (units: number) => Math.round(units / UNITS_PER_PIXEL);
+const scaled = <T extends Box>(r: T): T => ({ ...r, x: px(r.x), y: px(r.y), w: px(r.w), h: px(r.h) });
 
-export function drawRoom(
-  width: number, height: number, floor: FloorKind, blocks: readonly Block[], marks: readonly Mark[],
-): PixelBuffer {
-  const b = new PixelBuffer(width, height);
-  if (floor === 'store') drawStoreFloor(b);
+/** The whole level as one picture: floor, holes, furniture and houses. */
+export function drawRoom(level: Level): PixelBuffer {
+  const b = new PixelBuffer(px(level.w), px(level.h));
+  if (level.town) {
+    drawTownFloor(b, { roads: level.town.roads.map((r) => ({ ...r, from: px(r.from) })), grass: level.town.grass.map(scaled) });
+  } else if (level.floor === 'store') drawStoreFloor(b);
+  else if (level.floor === 'wood') drawWoodFloor(b);
+  else if (level.floor === 'concrete') drawConcreteFloor(b);
   else drawFloor(b);
-  for (const m of marks) drawMat(b, m);
-  for (const k of blocks) b.darken(k.x + 2, k.y + 3, k.w, k.h, 0.68);
+  for (const s of level.slopes) drawSteps(b, scaled(s), s.downX);
+  for (const m of level.marks) drawMat(b, scaled(m));
+  for (const h of level.holes.map(scaled)) {
+    if (h.kind === 'manhole') drawManhole(b, h);
+    else if (h.kind === 'shaft') drawShaft(b, h);
+    else drawGap(b, h);
+  }
+  const blocks = level.obstacles.filter((o) => o.kind !== 'edge').map(scaled);
+  for (const k of blocks) if (!FLAT_OR_ROUND.has(k.kind)) b.darken(k.x + 2, k.y + 3, k.w, k.h, 0.68);
   for (const k of blocks) DRAW[k.kind](b, k);
+  for (const t of level.signs) {
+    const pad = t.size + 3;
+    b.rect(px(t.x) - pad, px(t.y) - pad, textWidth(t.text, t.size) + 2 * pad, 5 * t.size + 2 * pad, INK);
+    b.frame(px(t.x) - pad + 1, px(t.y) - pad + 1, textWidth(t.text, t.size) + 2 * pad - 2, 5 * t.size + 2 * pad - 2, 0xf2c14e);
+    drawText(b, t.text, px(t.x), px(t.y), t.size, t.color);
+  }
   return b;
 }
 
@@ -122,6 +149,9 @@ const DRAW: Record<BlockKind, (b: PixelBuffer, k: Block) => void> = {
   fridge: drawFridge,
   produce: drawProduce,
   counter: drawCounter,
+  bed: drawBed, cabinet: drawCabinet, kitchen: drawKitchen, icebox: drawIcebox, table: drawTable, sofa: drawSofa, tv: drawTv,
+  door: drawDoor, rail: drawRail, house: drawHouse, market: drawMarket, tree: drawTree, fountain: drawFountain, bench: drawBench,
+  stand: drawStand, edge: () => {},
 };
 
 function drawStoreFloor(b: PixelBuffer): void {
@@ -141,7 +171,7 @@ function drawStoreFloor(b: PixelBuffer): void {
   }
 }
 
-function drawMat(b: PixelBuffer, k: Mark): void {
+function drawMat(b: PixelBuffer, k: Box): void {
   b.rect(k.x, k.y, k.w, k.h, 0x4a5568);
   b.frame(k.x + 1, k.y + 1, k.w - 2, k.h - 2, 0x6b7a90);
   for (let y = 3; y < k.h - 3; y++) {
@@ -150,11 +180,6 @@ function drawMat(b: PixelBuffer, k: Mark): void {
 }
 
 const GOODS = [0xd93a34, 0xf2c14e, 0x3f8f4c, 0x3d7fc4, 0xe8804a, 0xf6f1e0, 0x8a4fa0, 0x6cc0c8];
-
-function shade(color: number, factor: number): number {
-  const part = (shift: number) => Math.min(255, Math.round(((color >> shift) & 255) * factor)) << shift;
-  return part(16) | part(8) | part(0);
-}
 
 /** Rack seen from above, with goods along both long sides. */
 function drawShelf(b: PixelBuffer, k: Block): void {

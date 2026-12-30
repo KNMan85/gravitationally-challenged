@@ -34,6 +34,8 @@ export const DEFAULT_TUNING = {
   bounce: 0.45,
   /** How far he staggers from where he stopped, in world units. 0 = the feet stay put. */
   staggerRadius: 34,
+  /** Life that drips away every second. */
+  drain: 0.35,
   /** Which of the three recorded voices he has: 1, 2 or 3. */
   voice: 3,
 };
@@ -60,6 +62,7 @@ export const TUNING_RANGES: Record<TuningKey, [number, number, number, string]> 
   glideTime: [0.05, 2, 0.05, 'Glide time (s)'],
   bounce: [0, 0.9, 0.05, 'Wall bounce'],
   staggerRadius: [0, 40, 2, 'Stagger'],
+  drain: [0, 2, 0.05, 'Life drain (/s)'],
   voice: [1, 3, 1, 'Voice'],
   deadzoneDeg: [0, 8, 0.5, 'Dead zone (°)'],
   smoothingMs: [0, 200, 10, 'Smoothing (ms)'],
@@ -81,10 +84,24 @@ export const RULES = {
   fullDamageSpeed: 1300,
   wallDamage: 25,
   propDamage: 8,
+  personDamage: 8,
+  carDamage: 40,
+  bikeDamage: 12,
+  shoveDamage: 6,
+  handbagDamage: 6,
+  /** Past the broken railing and down on the next flight of stairs. */
+  gapDamage: 25,
+  manholeDamage: 30,
+  /** Faster than this he flies right over a manhole. */
+  leapSpeed: 900,
+  /** At least this much life when he tries a room again. */
+  retryHealth: 60,
   /** Seconds after a hit where only a harder hit counts. */
   safeTime: 0.6,
   foodHeals: 25,
   beerHeals: 25,
+  /** He leaves food and beer alone until he misses this much life. */
+  thirstyAt: 6,
   /** Slower than this he only leans on the props. */
   toppleSpeed: 130,
   spotRadius: 50,
@@ -94,8 +111,8 @@ export const RULES = {
   spotStagger: 0.4,
   listLength: 4,
   /** Each of these costs a star when it is passed. */
-  starTimes: [60, 120],
-  starDamage: [30, 80],
+  starTimes: [180, 300],
+  starDamage: [60, 140],
 };
 
 /** Raise the number when new defaults should replace what testers have saved on their phones. */

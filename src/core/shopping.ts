@@ -6,8 +6,6 @@ export interface Errand extends Spot { done: boolean; progress: number }
 export class Shopping {
   readonly list: Errand[];
   readonly checkout: Errand;
-  /** Seconds since he first moved. */
-  time = 0;
   finished = false;
   /** The spot he stands on right now. */
   active: Errand | null = null;

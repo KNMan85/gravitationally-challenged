@@ -48,9 +48,11 @@ test('stand still on each spot, then pay', () => {
 });
 
 test('stars', () => {
-  assert.equal(starsFor(40, 0), 3);
-  assert.equal(starsFor(70, 0), 2);
-  assert.equal(starsFor(70, 40), 1);
+  const [soon] = RULES.starTimes as [number, number];
+  const [little] = RULES.starDamage as [number, number];
+  assert.equal(starsFor(soon, little), 3);
+  assert.equal(starsFor(soon + 1, 0), 2);
+  assert.equal(starsFor(soon + 1, little + 1), 1);
   assert.equal(starsFor(999, 999), 1);
 });
 

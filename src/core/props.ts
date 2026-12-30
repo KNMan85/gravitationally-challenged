@@ -1,7 +1,7 @@
 import { RULES } from '../config.ts';
 import { moveAndCollide, type Body, type Rect } from './motion.ts';
 
-export type PropKind = 'cans' | 'boxes' | 'bottles' | 'fruit' | 'sign' | 'plant' | 'cart';
+export type PropKind = 'cans' | 'boxes' | 'bottles' | 'fruit' | 'sign' | 'plant' | 'cart' | 'cone' | 'trash';
 export type PropSound = 'wood' | 'glass' | 'metal' | 'brick' | 'soft';
 
 interface PropRules {
@@ -22,6 +22,8 @@ export const PROPS: Record<PropKind, PropRules> = {
   fruit: { r: 15, pieces: 8, keeps: 0.95, sound: 'wood' },
   sign: { r: 11, pieces: 1, keeps: 0.98, sound: 'wood' },
   plant: { r: 14, pieces: 1, keeps: 0.9, sound: 'brick' },
+  cone: { r: 10, pieces: 1, keeps: 0.99, sound: 'soft' },
+  trash: { r: 15, pieces: 7, keeps: 0.88, sound: 'metal' },
   cart: { r: 19, pieces: 1, keeps: 0.65, sound: 'metal', rolls: true },
 };
 

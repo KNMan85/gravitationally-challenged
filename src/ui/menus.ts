@@ -10,10 +10,10 @@ const NO_ACCESS =
   'The game needs permission to feel the phone tilt. Close this tab, open the link again and tap Allow. Still stuck? Allow motion sensors for this page in the browser settings.';
 const NO_SENSOR = 'No tilt sensor found. Playing with the arrow keys or WASD. Shift to walk, Space to fly.';
 
-const HOW_TO = 'Stand still in the rings to get your groceries. Then pay at the checkout.';
-
 let screenNow: Screen = 'start';
 let calibratedFrom: Screen = 'start';
+/** Tell about the keys together with the first hint. */
+let keysNext = false;
 let toastTimer = 0;
 let wakeLock: WakeLockSentinel | null = null;
 
@@ -26,15 +26,21 @@ export function setupMenus(): void {
     show('playing');
   });
   byId('restart-button').addEventListener('click', () => {
-    game.resetRequested = true;
+    game.request = 'trip';
     show('playing');
   });
+  let won = false;
   byId('again-button').addEventListener('click', () => {
     sound.unlock();
-    game.resetRequested = true;
+    game.request = won ? 'trip' : 'room';
     show('playing');
   });
+  game.onHint = (text) => {
+    toast(keysNext ? `${NO_SENSOR} ${text}` : text);
+    keysNext = false;
+  };
   game.onResult = (result) => {
+    won = result.won;
     showResult(result);
     show('result');
   };
@@ -114,7 +120,8 @@ async function start(): Promise<void> {
     calibratedFrom = 'start';
     show('calibrate');
   } else {
-    toast(`${NO_SENSOR} ${HOW_TO}`);
+    keysNext = true;
+    game.request = 'trip';
     show('playing');
   }
 }
@@ -128,10 +135,7 @@ async function calibrate(): Promise<void> {
   button.disabled = false;
   if (result === 'ok') {
     message.textContent = '';
-    if (calibratedFrom === 'start') {
-      game.resetRequested = true;
-      toast(HOW_TO);
-    }
+    if (calibratedFrom === 'start') game.request = 'trip';
     show('playing');
   } else {
     message.textContent = result === 'unsteady'

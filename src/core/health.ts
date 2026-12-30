@@ -29,6 +29,11 @@ export class Health {
     return extra;
   }
 
+  /** Seeps away by itself. Does not count as damage. */
+  drip(amount: number): void {
+    this.value = Math.max(0, this.value - amount);
+  }
+
   heal(amount: number): void {
     this.value = Math.min(RULES.health, this.value + amount);
   }
