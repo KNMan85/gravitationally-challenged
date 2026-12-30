@@ -5,6 +5,8 @@ export interface BalanceTuning extends MotionTuning, TiltTiers {
   startDeg: number;
   startDelay: number;
   bodyDelay: number;
+  backLean: number;
+  turnSpeed: number;
   staggerRadius: number;
 }
 
@@ -12,19 +14,26 @@ const STEP_SPEED = 90;
 /** He has tipped over far enough that the legs must follow. */
 const TIPPING = 0.95;
 const STANDING_SPEED = 20;
+/** The upper body must lean this far the new way before the rest of him starts to turn. */
+const TURN_LEAN = 0.85;
 
 /**
- * The player steers the upper body, and the legs run after it. That goes for starting, turning
- * round and staggering about on the spot.
+ * The player steers the upper body, and the rest follows. To turn round he leans over backwards,
+ * then his body turns slowly, and at last the legs run the new way.
  */
 export class Balance {
   /** Where the upper body leans. Length 1 = the point where he has to take a step. */
   lean: Vec2 = { x: 0, y: 0 };
+  /** Which way his body points, in radians. */
+  facing = Math.PI / 2;
+  /** 0 = he faces the way the player wants, 1 = he has his back to it. */
+  turnedAway = 0;
   /** The legs are running. False while he stands, staggers or is only leaning. */
   going = false;
   /** Taking a small step by himself. */
   stepping = false;
 
+  private turning = false;
   private anchor: Vec2 | null = null;
   private phase: 'rest' | 'tip' | 'step' = 'rest';
   private timer = 0;
@@ -56,26 +65,50 @@ export class Balance {
       const amount = Math.min(1, Math.sqrt(pull / enough));
       const eager = Math.min(2.5, 0.5 + (0.8 * pull) / t.walkSpeed);
       this.leanTowards({ x: dir.x * amount, y: dir.y * amount }, (eager / Math.max(0.001, t.startDelay)) * dt);
+      this.turnTowards(dir, t.turnSpeed, dt);
       if (this.lean.x * dir.x + this.lean.y * dir.y < TIPPING) {
         accelerate(body, { x: 0, y: 0 }, t, dt);
         return;
       }
       this.going = true;
     }
-    // The upper body swings over first...
+    // The upper body swings over first. With his back to it, that means leaning over backwards.
     const forward = 0.5 + 0.35 * Math.min(1, pull / t.flySpeed);
-    this.leanTowards({ x: dir.x * forward, y: dir.y * forward }, (1.1 / Math.max(0.001, t.bodyDelay)) * dt);
-    // ...and the legs run where it leans, not where the phone tilts.
-    const leansBack = this.lean.x * dir.x + this.lean.y * dir.y < 0;
+    this.turnedAway = (1 - Math.cos(this.facing - Math.atan2(dir.y, dir.x))) / 2;
+    const reach = forward + Math.max(0, t.backLean - forward) * this.turnedAway;
+    // Past upright he is falling backwards, so it goes faster and faster.
+    const falling = 1 + 2.5 * this.turnedAway * Math.max(0, this.lean.x * dir.x + this.lean.y * dir.y);
+    this.leanTowards({ x: dir.x * reach, y: dir.y * reach }, (1.1 / Math.max(0.001, t.bodyDelay)) * falling * dt);
+    // Then the body turns.
+    this.turnTowards(dir, t.turnSpeed, dt);
+    // And the legs run where he leans, but only when he faces that way.
+    const { lean } = this;
+    const leansBack = lean.x * dir.x + lean.y * dir.y < 0;
     const alreadyGoingThere = body.vx * dir.x + body.vy * dir.y > 0;
     if (leansBack && alreadyGoingThere) {
       accelerate(body, { x: 0, y: 0 }, t, dt); // Was stopping, changed his mind: just glide on.
     } else {
-      accelerate(body, wanted, t, dt, { x: this.lean.x / forward, y: this.lean.y / forward });
+      const ahead = Math.cos(this.facing - Math.atan2(lean.y, lean.x));
+      const legs = Math.max(0, Math.min(1, (ahead + 0.1) / 0.8)) / forward;
+      accelerate(body, wanted, t, dt, { x: lean.x * legs, y: lean.y * legs });
     }
   }
 
+  /** Small corrections happen at once. A real turn waits for the upper body. */
+  private turnTowards(dir: Vec2, degreesPerSecond: number, dt: number): void {
+    const wanted = Math.atan2(dir.y, dir.x);
+    const turn = Math.atan2(Math.sin(wanted - this.facing), Math.cos(wanted - this.facing));
+    const leaning = this.lean.x * dir.x + this.lean.y * dir.y;
+    // Once he has begun to turn he carries on, also when the upper body comes up again.
+    if (Math.abs(turn) < 0.7) this.turning = false;
+    else if (leaning >= TURN_LEAN) this.turning = true;
+    else if (!this.turning || leaning <= 0) return;
+    const most = ((degreesPerSecond * Math.PI) / 180) * dt;
+    this.facing += Math.max(-most, Math.min(most, turn));
+  }
+
   private glide(body: Body, t: BalanceTuning, dt: number): void {
+    this.turnedAway = 0;
     accelerate(body, { x: 0, y: 0 }, t, dt);
     const speed = Math.hypot(body.vx, body.vy);
     if (speed < STANDING_SPEED) {
@@ -121,6 +154,8 @@ export class Balance {
       if (this.timer > 0) {
         body.vx = direction.x * STEP_SPEED;
         body.vy = direction.y * STEP_SPEED;
+        // He staggers sideways and backwards too, so he only turns a little.
+        this.turnTowards(direction, 60, dt);
         // The feet catch up with the upper body.
         this.leanTowards({ x: direction.x * 0.3, y: direction.y * 0.3 }, 1.8 * dt);
         return;

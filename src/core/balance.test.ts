@@ -25,7 +25,7 @@ function frame(b: Body, balance: Balance, vx: number, tuning = t): void {
 function timeToStart(deg: number): number {
   const b = man();
   const balance = new Balance(seeded(5));
-  for (let i = 0; i < 480; i++) {
+  for (let i = 0; i < 960; i++) {
     frame(b, balance, speedForTilt(deg, t));
     if (b.x > 2) return i * dt;
   }
@@ -55,8 +55,8 @@ test('every small step goes the way the upper body leans', () => {
 
 test('starting is heavy: the upper body tips first, more tilt tips him faster', () => {
   const [little, walk, fly] = [timeToStart(6), timeToStart(15), timeToStart(80)];
-  assert.ok(little < 1 && little > walk && walk > fly, `${little} ${walk} ${fly}`);
-  assert.ok(walk > 0.2 && walk < 0.5, `${walk}`);
+  assert.ok(little < 2.5 && little > walk && walk > fly, `${little} ${walk} ${fly}`);
+  assert.ok(walk > 0.5 && walk < 1.2, `${walk}`);
   assert.ok(fly > 0.08, `${fly}`);
 });
 
@@ -68,21 +68,31 @@ test('a very small tilt only makes him lean', () => {
   assert.ok(balance.lean.x > 0.2 && balance.lean.x < 0.95);
 });
 
-test('turning round: the upper body swings over before the legs turn', () => {
-  for (const [speed, slowest] of [[300, 0.5], [740, 0.65], [1600, 0.9]] as const) {
+test('turning round: leans over backwards, then turns slowly, then the legs follow', () => {
+  for (const [speed, slowest] of [[300, 1.5], [740, 1.5], [1600, 1.8]] as const) {
     const b = man();
     const balance = new Balance(seeded(5));
-    for (let i = 0; i < 720; i++) frame(b, balance, speed);
+    for (let i = 0; i < 1200; i++) frame(b, balance, speed);
     assert.ok(b.vx > speed * 0.95, `${speed}: only ${b.vx}`);
-    let leanTurned = 0;
-    let legsTurned = 0;
-    for (let i = 1; i < 480 && !legsTurned; i++) {
+    assert.ok(Math.abs(Math.sin(balance.facing)) < 0.05 && Math.cos(balance.facing) > 0);
+    let leansBack = 0;
+    let halfTurned = 0;
+    let legs = 0;
+    let furthestBack = 0;
+    for (let i = 1; i < 720 && !legs; i++) {
+      const before = balance.facing;
       frame(b, balance, -speed);
-      if (!leanTurned && balance.lean.x < 0) leanTurned = i * dt;
-      if (b.vx < 0) legsTurned = i * dt;
+      const facesOldWay = Math.cos(balance.facing) > 0;
+      if (!leansBack && balance.lean.x < -0.8 && Math.cos(balance.facing) > 0.95) leansBack = i * dt;
+      if (facesOldWay) furthestBack = Math.max(furthestBack, -balance.lean.x);
+      if (!halfTurned && !facesOldWay) halfTurned = i * dt;
+      if (b.vx < -20) legs = i * dt;
+      assert.ok(Math.abs(balance.facing - before) < 0.03);
     }
-    assert.ok(leanTurned > 0.08 && leanTurned < legsTurned - 0.03, `${speed}: ${leanTurned} ${legsTurned}`);
-    assert.ok(legsTurned < slowest, `${speed}: ${legsTurned}`);
+    const order = `${speed}: ${leansBack} ${halfTurned} ${legs}, back ${furthestBack}`;
+    assert.ok(leansBack > 0.3 && halfTurned > leansBack + 0.25 && legs > halfTurned, order);
+    assert.ok(furthestBack > 0.95, order);
+    assert.ok(legs < slowest, order);
   }
 });
 
@@ -91,7 +101,7 @@ test('from standing to flying he builds up speed evenly', () => {
   const balance = new Balance(seeded(5));
   const reached: number[] = [];
   let last = 0;
-  for (let i = 0; i < 720; i++) {
+  for (let i = 0; i < 1200; i++) {
     frame(b, balance, t.flySpeed);
     assert.ok(b.vx - last < 8, `jump of ${b.vx - last} at ${b.vx}`);
     last = b.vx;
@@ -100,7 +110,7 @@ test('from standing to flying he builds up speed evenly', () => {
     }
   }
   const [walk, run, fly] = reached as [number, number, number];
-  assert.ok(walk > 0.2 && run > walk + 0.2 && fly > run + 0.4 && fly < 1.6, `${reached}`);
+  assert.ok(walk > 0.2 && run > walk + 0.2 && fly > run + 0.4 && fly < 2.4, `${reached}`);
 });
 
 test('stagger 0 keeps the feet still, but he still sways', () => {

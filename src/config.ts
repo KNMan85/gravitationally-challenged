@@ -5,9 +5,13 @@ export const DEFAULT_TUNING = {
   /** Standing still, he only leans until the tilt gets past this. */
   startDeg: 5,
   /** Roughly how long the upper body takes to tip over before the legs follow, in seconds. */
-  startDelay: 0.35,
+  startDelay: 1,
   /** Seconds the upper body takes to swing from one side to the other. The legs follow it. */
-  bodyDelay: 0.3,
+  bodyDelay: 0.85,
+  /** How far he leans over backwards when he has to turn round. 0.5 = no more than when he walks. */
+  backLean: 1.25,
+  /** How fast the body turns once the upper body leans the new way, in degrees per second. */
+  turnSpeed: 260,
   /** Three tiers on one smooth curve, in world units per second. */
   walkDeg: 15,
   walkSpeed: 300,
@@ -44,8 +48,10 @@ export const TUNING_RANGES: Record<TuningKey, [number, number, number, string]> 
   runDeg: [15, 60, 1, 'Run tilt (°)'],
   flyDeg: [30, 90, 1, 'Fly tilt (°)'],
   pickup: [300, 5000, 100, 'Pickup'],
-  bodyDelay: [0, 1, 0.05, 'Body delay (s)'],
-  startDelay: [0, 1, 0.05, 'Start delay (s)'],
+  bodyDelay: [0, 2, 0.05, 'Body delay (s)'],
+  backLean: [0.5, 1.6, 0.05, 'Back lean'],
+  turnSpeed: [60, 1000, 20, 'Turn (°/s)'],
+  startDelay: [0, 2, 0.05, 'Start delay (s)'],
   startDeg: [2, 14, 1, 'Start tilt (°)'],
   accelTime: [0.05, 1.5, 0.05, 'Accel time (s)'],
   glideTime: [0.05, 2, 0.05, 'Glide time (s)'],

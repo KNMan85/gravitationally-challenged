@@ -17,7 +17,6 @@ export class PlayerView {
   /** Position in whole art pixels. */
   x = 0;
   y = 0;
-  private facing = Math.PI / 2;
   private stride = 0;
   private time = 0;
   private untilFrame = 0;
@@ -42,16 +41,11 @@ export class PlayerView {
     this.time += dt;
     this.stride += Math.min(speed, 500) * dt * 0.075;
     this.hit = Math.max(0, this.hit - dt * 2.5);
-    if (speed > 12) {
-      // He staggers sideways and backwards too, so he hardly turns then.
-      const wantedFacing = Math.atan2(body.vy, body.vx);
-      const turn = Math.atan2(Math.sin(wantedFacing - this.facing), Math.cos(wantedFacing - this.facing));
-      this.facing += turn * (1 - Math.exp(-dt * (balance.stepping ? 1.5 : 12)));
-    }
-
     const pull = Math.hypot(wanted.x, wanted.y);
     // The arms show the tilt: further out for every tier.
-    const reach = pull > 0 ? (3 + 8 * Math.min(1, pull / tuning.flySpeed)) / pull : 0;
+    // Leaning over backwards, they wave the other way to keep the balance.
+    const saving = 1 - 1.6 * balance.turnedAway;
+    const reach = pull > 0 ? ((3 + 8 * Math.min(1, pull / tuning.flySpeed)) / pull) * saving : 0;
     const follow = 1 - Math.exp(-dt * 10);
     this.arms.x += (wanted.x * reach - this.arms.x) * follow;
     this.arms.y += (wanted.y * reach - this.arms.y) * follow;
@@ -65,10 +59,11 @@ export class PlayerView {
     this.untilFrame -= dt;
     if (this.untilFrame > 0) return;
     this.untilFrame = Math.max(0, this.untilFrame + FRAME);
-    this.redraw(speed, balance.lean);
+    this.redraw(speed, balance);
   }
 
-  private redraw(speed: number, lean: Vec2): void {
+  private redraw(speed: number, balance: Balance): void {
+    const { lean, turnedAway } = balance;
     const { time: t, idle, arms, hit } = this;
     const moving = Math.min(1, speed / 90);
     const flying = Math.min(1, Math.max(0, (speed - tuning.runSpeed) / (tuning.flySpeed - tuning.runSpeed || 1)));
@@ -77,10 +72,10 @@ export class PlayerView {
     const leanY = lean.y * LEAN_PIXELS + Math.cos(t * 1.73) * 1.1;
     // Standing, the arms swing the other way to keep the balance.
     const counter = 0.5 * idle;
-    const flail = (side: number) => Math.sin(t * (idle > 0.5 ? 3.1 : 9) + side * 1.7) * (1 + 1.4 * moving) + hit * 6 + idle * 1.5;
+    const flail = (side: number) => Math.sin(t * (idle > 0.5 ? 3.1 : 9) + side * 1.7) * (1 + 1.4 * moving) + hit * 6 + idle * 1.5 + turnedAway * 4;
     const slice = (Math.PI * 2) / DIRECTIONS;
     drawPlayer(this.buffer, {
-      facing: Math.round(this.facing / slice) * slice,
+      facing: Math.round(balance.facing / slice) * slice,
       stride: this.stride,
       moving,
       flying,
