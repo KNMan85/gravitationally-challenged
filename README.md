@@ -1,10 +1,10 @@
 # Gravitationally Challenged
 
-Browser prototype of a tilt-controlled mobile game. Right now it is a test room for the feel of the controls.
+Browser prototype of a tilt-controlled mobile game. Steer a drunk man through the supermarket: stand still in the rings to get the groceries on the list, then pay at the checkout.
 
 - Phone: open the link, tap Start, allow motion access, lay the phone flat and calibrate.
 - Computer: arrow keys or WASD, Shift to walk, Space to fly, Esc for pause.
-- Debug panel: three quick taps in the top left corner, or P.
+- Debug panel: three quick taps in the top left corner, or P. "Change room" switches to an empty test room.
 
 ```
 npm install
@@ -15,4 +15,4 @@ npm run build
 
 Sound effects in `src/assets/sfx` are CC0 (public domain).
 
-All tuning values are in `src/config.ts`. Pushing to `main` deploys to GitHub Pages.
+All tuning values and rules are in `src/config.ts`, and the rooms are in `src/levels`. Pushing to `main` deploys to GitHub Pages.
