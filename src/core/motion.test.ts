@@ -46,7 +46,7 @@ test('bounces off a wall and reports the impact speed', () => {
 });
 
 test('does not go through a thin wall at the highest speed in the debug panel', () => {
-  const b = body({ x: 0, vx: 1600 });
+  const b = body({ x: 0, vx: 2400 });
   for (let i = 0; i < 480; i++) moveAndCollide(b, [{ x: 100, y: -50, w: 16, h: 100 }], 0, dt);
   assert.ok(b.x < 100);
 });

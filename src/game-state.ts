@@ -9,6 +9,8 @@ export const game = {
   /** World units per second. For the debug panel. */
   speed: 0,
   lastImpact: 0,
+  /** Tilted, but the legs have not started yet. */
+  leaning: false,
   /** Share of the screen height covered by the debug panel, so the camera can make room. */
   coveredBottom: 0,
 };

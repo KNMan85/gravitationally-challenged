@@ -2,14 +2,18 @@
 export const DEFAULT_TUNING = {
   /** Degrees of tilt that are ignored. */
   deadzoneDeg: 2,
+  /** Standing still, he only leans until the tilt gets past this. */
+  startDeg: 5,
+  /** Roughly how long the upper body takes to tip over before the legs follow, in seconds. */
+  startDelay: 0.35,
   /** Three tiers. The speed rises evenly from one to the next, in world units per second. */
   walkDeg: 15,
-  walkSpeed: 300,
+  walkSpeed: 360,
   runDeg: 35,
-  runSpeed: 560,
+  runSpeed: 740,
   /** The phone is nearly on its side: he takes off. */
   flyDeg: 65,
-  flySpeed: 1000,
+  flySpeed: 1600,
   /** Low-pass filter on the sensor, in milliseconds. */
   smoothingMs: 40,
   /** Seconds to get about 63 % of the way to the wanted speed while tilting. */
@@ -17,9 +21,9 @@ export const DEFAULT_TUNING = {
   /** Same, but when the phone is level. Higher = he slides further. */
   glideTime: 0.8,
   /** Share of the speed he keeps when he bounces off a wall. */
-  bounce: 0.3,
-  /** How far he staggers from where he stopped, in world units. 0 = he stands still. */
-  staggerRadius: 16,
+  bounce: 0.45,
+  /** How far he staggers from where he stopped, in world units. 0 = the feet stay put. */
+  staggerRadius: 34,
 };
 
 export type Tuning = typeof DEFAULT_TUNING;
@@ -29,10 +33,12 @@ export type TuningKey = keyof Tuning;
 export const TUNING_RANGES: Record<TuningKey, [number, number, number, string]> = {
   walkSpeed: [80, 600, 10, 'Walk speed'],
   runSpeed: [200, 1000, 20, 'Run speed'],
-  flySpeed: [300, 1600, 20, 'Fly speed'],
+  flySpeed: [300, 2400, 20, 'Fly speed'],
   walkDeg: [6, 30, 1, 'Walk tilt (°)'],
   runDeg: [15, 60, 1, 'Run tilt (°)'],
   flyDeg: [30, 90, 1, 'Fly tilt (°)'],
+  startDelay: [0, 1, 0.05, 'Start delay (s)'],
+  startDeg: [2, 14, 1, 'Start tilt (°)'],
   accelTime: [0.05, 1.5, 0.05, 'Accel time (s)'],
   glideTime: [0.05, 2, 0.05, 'Glide time (s)'],
   bounce: [0, 0.9, 0.05, 'Wall bounce'],

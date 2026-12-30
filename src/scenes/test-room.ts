@@ -1,8 +1,8 @@
 import Phaser from 'phaser';
 import { drawRoom, type BlockKind } from '../art/room-art.ts';
 import { PLAYER_RADIUS, UNITS_PER_PIXEL, tuning } from '../config.ts';
-import { accelerate, moveAndCollide, type Body, type Rect } from '../core/motion.ts';
-import { Stagger } from '../core/stagger.ts';
+import { Balance } from '../core/balance.ts';
+import { moveAndCollide, type Body, type Rect } from '../core/motion.ts';
 import { game } from '../game-state.ts';
 import { PlayerView } from './player-view.ts';
 
@@ -39,7 +39,7 @@ const px = (units: number) => Math.round(units / UNITS_PER_PIXEL);
 
 export class TestRoom extends Phaser.Scene {
   private man: Body = { ...START, vx: 0, vy: 0, r: PLAYER_RADIUS };
-  private stagger = new Stagger();
+  private balance = new Balance();
   private view!: PlayerView;
   private impactAt = -Infinity;
   private shake = 0;
@@ -62,28 +62,28 @@ export class TestRoom extends Phaser.Scene {
 
   override update(_time: number, deltaMs: number): void {
     const dt = Math.min(deltaMs / 1000, 0.1);
-    const { man, stagger } = this;
+    const { man } = this;
     if (game.resetRequested) {
       game.resetRequested = false;
       Object.assign(man, START, { vx: 0, vy: 0 });
-      this.stagger = new Stagger();
+      this.balance = new Balance();
     }
 
     const wanted = game.input.update(dt);
+    const { balance } = this;
     if (game.running) {
-      const tilting = wanted.x !== 0 || wanted.y !== 0;
       const steps = Math.max(1, Math.ceil(dt / STEP));
       let impact = 0;
       for (let i = 0; i < steps; i++) {
-        if (tilting || !stagger.stepping) accelerate(man, wanted, tuning, dt / steps);
-        stagger.update(man, tilting, tuning.staggerRadius, dt / steps);
+        balance.update(man, wanted, tuning, dt / steps);
         impact = Math.max(impact, moveAndCollide(man, OBSTACLES, tuning.bounce, dt / steps));
       }
-      if (!stagger.stepping) this.onImpact(impact);
+      if (!balance.stepping) this.onImpact(impact);
       game.speed = Math.hypot(man.vx, man.vy);
-      this.view.update(man, wanted, stagger.stepping, dt);
+      game.leaning = !balance.going && (wanted.x !== 0 || wanted.y !== 0);
+      this.view.update(man, wanted, balance, dt);
     } else {
-      this.view.update({ ...man, vx: 0, vy: 0 }, { x: 0, y: 0 }, false, dt);
+      this.view.update({ ...man, vx: 0, vy: 0 }, { x: 0, y: 0 }, balance, dt);
     }
     this.moveCamera(dt);
   }
