@@ -58,17 +58,34 @@ export interface TiltTiers {
   flySpeed: number;
 }
 
-/** Speed for a tilt angle: rises evenly from standing to walk, walk to run and run to fly. */
+/**
+ * Speed for a tilt angle: one smooth curve through standing, walk, run and fly, without corners.
+ * It starts flat, so the first few degrees are gentle. (Monotone cubic interpolation.)
+ */
 export function speedForTilt(angle: number, t: TiltTiers): number {
-  let fromDeg = t.deadzoneDeg;
-  let fromSpeed = 0;
-  if (angle <= fromDeg) return 0;
-  for (const [deg, speed] of [[t.walkDeg, t.walkSpeed], [t.runDeg, t.runSpeed], [t.flyDeg, t.flySpeed]] as const) {
-    if (angle < deg) return fromSpeed + ((speed - fromSpeed) * (angle - fromDeg)) / (deg - fromDeg);
-    fromDeg = deg;
-    fromSpeed = speed;
+  // The sliders can be set in any order, so keep the angles apart and the speeds rising.
+  const x = [t.deadzoneDeg, t.walkDeg, t.runDeg, t.flyDeg];
+  const y = [0, t.walkSpeed, t.runSpeed, t.flySpeed];
+  for (let i = 1; i < 4; i++) {
+    x[i] = Math.max(x[i]!, x[i - 1]! + 1);
+    y[i] = Math.max(y[i]!, y[i - 1]!);
   }
-  return fromSpeed;
+  if (angle <= x[0]!) return 0;
+  if (angle >= x[3]!) return y[3]!;
+  const slope = [0, 1, 2].map((i) => (y[i + 1]! - y[i]!) / (x[i + 1]! - x[i]!));
+  const joint = (a: number, b: number) => (a > 0 && b > 0 ? (2 * a * b) / (a + b) : 0);
+  const tangent = [0, joint(slope[0]!, slope[1]!), joint(slope[1]!, slope[2]!), 0];
+  const i = angle < x[1]! ? 0 : angle < x[2]! ? 1 : 2;
+  const width = x[i + 1]! - x[i]!;
+  const s = (angle - x[i]!) / width;
+  const s2 = s * s;
+  const s3 = s2 * s;
+  return (
+    y[i]! * (2 * s3 - 3 * s2 + 1) +
+    tangent[i]! * width * (s3 - 2 * s2 + s) +
+    y[i + 1]! * (3 * s2 - 2 * s3) +
+    tangent[i + 1]! * width * (s3 - s2)
+  );
 }
 
 /** Wanted velocity in world units per second. */

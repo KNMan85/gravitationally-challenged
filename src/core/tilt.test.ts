@@ -51,6 +51,8 @@ test('more tilt always gives more speed, up to flying', () => {
   close(speedForTilt(65, tiers), 1000);
   close(speedForTilt(120, tiers), 1000);
   for (let a = 3; a <= 65; a++) assert.ok(speedForTilt(a, tiers) > speedForTilt(a - 1, tiers));
+  // No jumps: half a degree never changes much.
+  for (let a = 0; a < 70; a += 0.5) assert.ok(speedForTilt(a + 0.5, tiers) - speedForTilt(a, tiers) < 16);
   const diagonal = tiltToVelocity({ x: 60, y: 60 }, tiers);
   close(Math.hypot(diagonal.x, diagonal.y), 1000);
   close(diagonal.x, diagonal.y);

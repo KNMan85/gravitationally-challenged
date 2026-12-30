@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { accelerate, moveAndCollide, type Body } from './motion.ts';
 
-const t = { walkSpeed: 300, accelTime: 0.1, glideTime: 0.8, bounce: 0.3 };
+const t = { walkSpeed: 300, runSpeed: 740, accelTime: 0.1, glideTime: 0.8, pickup: 1400, bounce: 0.3 };
 const dt = 1 / 240;
 const body = (over: Partial<Body> = {}): Body => ({ x: 0, y: 0, vx: 0, vy: 0, r: 13, ...over });
 
@@ -21,7 +21,7 @@ test('stays put without input', () => {
 
 test('reaches top speed, glides on and then stops completely', () => {
   const b = body();
-  run(b, { x: 300, y: 0 }, 1);
+  run(b, { x: 300, y: 0 }, 2);
   assert.ok(Math.abs(b.vx - 300) < 2);
   const released = b.x;
   run(b, { x: 0, y: 0 }, 6);

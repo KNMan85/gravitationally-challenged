@@ -4,6 +4,7 @@ import { speedForTilt, type TiltTiers, type Vec2 } from './tilt.ts';
 export interface BalanceTuning extends MotionTuning, TiltTiers {
   startDeg: number;
   startDelay: number;
+  bodyDelay: number;
   staggerRadius: number;
 }
 
@@ -13,8 +14,8 @@ const TIPPING = 0.95;
 const STANDING_SPEED = 20;
 
 /**
- * The upper body always goes first and the legs follow, both when he starts walking and when he
- * staggers about on the spot.
+ * The player steers the upper body, and the legs run after it. That goes for starting, turning
+ * round and staggering about on the spot.
  */
 export class Balance {
   /** Where the upper body leans. Length 1 = the point where he has to take a step. */
@@ -52,7 +53,7 @@ export class Balance {
     if (!this.going) {
       // Tilt a little and only the upper body moves. Tilt more and he tips over faster.
       const enough = Math.max(1, speedForTilt(t.startDeg, t));
-      const amount = Math.min(1, pull / enough);
+      const amount = Math.min(1, Math.sqrt(pull / enough));
       const eager = Math.min(2.5, 0.5 + (0.8 * pull) / t.walkSpeed);
       this.leanTowards({ x: dir.x * amount, y: dir.y * amount }, (eager / Math.max(0.001, t.startDelay)) * dt);
       if (this.lean.x * dir.x + this.lean.y * dir.y < TIPPING) {
@@ -61,9 +62,17 @@ export class Balance {
       }
       this.going = true;
     }
-    accelerate(body, wanted, t, dt);
+    // The upper body swings over first...
     const forward = 0.5 + 0.35 * Math.min(1, pull / t.flySpeed);
-    this.leanTowards({ x: dir.x * forward, y: dir.y * forward }, 5 * dt);
+    this.leanTowards({ x: dir.x * forward, y: dir.y * forward }, (1.1 / Math.max(0.001, t.bodyDelay)) * dt);
+    // ...and the legs run where it leans, not where the phone tilts.
+    const leansBack = this.lean.x * dir.x + this.lean.y * dir.y < 0;
+    const alreadyGoingThere = body.vx * dir.x + body.vy * dir.y > 0;
+    if (leansBack && alreadyGoingThere) {
+      accelerate(body, { x: 0, y: 0 }, t, dt); // Was stopping, changed his mind: just glide on.
+    } else {
+      accelerate(body, wanted, t, dt, { x: this.lean.x / forward, y: this.lean.y / forward });
+    }
   }
 
   private glide(body: Body, t: BalanceTuning, dt: number): void {

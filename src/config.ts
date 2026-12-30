@@ -6,9 +6,11 @@ export const DEFAULT_TUNING = {
   startDeg: 5,
   /** Roughly how long the upper body takes to tip over before the legs follow, in seconds. */
   startDelay: 0.35,
-  /** Three tiers. The speed rises evenly from one to the next, in world units per second. */
+  /** Seconds the upper body takes to swing from one side to the other. The legs follow it. */
+  bodyDelay: 0.3,
+  /** Three tiers on one smooth curve, in world units per second. */
   walkDeg: 15,
-  walkSpeed: 360,
+  walkSpeed: 300,
   runDeg: 35,
   runSpeed: 740,
   /** The phone is nearly on its side: he takes off. */
@@ -16,7 +18,9 @@ export const DEFAULT_TUNING = {
   flySpeed: 1600,
   /** Low-pass filter on the sensor, in milliseconds. */
   smoothingMs: 40,
-  /** Seconds to get about 63 % of the way to the wanted speed while tilting. */
+  /** Speed he gains per second once he runs, less in the first steps: lower = a longer way from walking to flying. */
+  pickup: 1600,
+  /** How quickly the legs do what the upper body asks, in seconds. */
   accelTime: 0.1,
   /** Same, but when the phone is level. Higher = he slides further. */
   glideTime: 0.8,
@@ -37,6 +41,8 @@ export const TUNING_RANGES: Record<TuningKey, [number, number, number, string]> 
   walkDeg: [6, 30, 1, 'Walk tilt (°)'],
   runDeg: [15, 60, 1, 'Run tilt (°)'],
   flyDeg: [30, 90, 1, 'Fly tilt (°)'],
+  pickup: [300, 5000, 100, 'Pickup'],
+  bodyDelay: [0, 1, 0.05, 'Body delay (s)'],
   startDelay: [0, 1, 0.05, 'Start delay (s)'],
   startDeg: [2, 14, 1, 'Start tilt (°)'],
   accelTime: [0.05, 1.5, 0.05, 'Accel time (s)'],
@@ -56,7 +62,7 @@ export const VIEW_HEIGHT = 300;
 export const PLAYER_RADIUS = 13;
 
 /** Raise the number when new defaults should replace what testers have saved on their phones. */
-const TUNING_STORE = 'gc.tuning.2';
+const TUNING_STORE = 'gc.tuning.3';
 const INVERT_STORE = 'gc.invert';
 
 function load(key: string): unknown {

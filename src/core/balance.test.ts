@@ -68,12 +68,39 @@ test('a very small tilt only makes him lean', () => {
   assert.ok(balance.lean.x > 0.2 && balance.lean.x < 0.95);
 });
 
-test('turning round while he runs has no start delay', () => {
+test('turning round: the upper body swings over before the legs turn', () => {
+  for (const [speed, slowest] of [[300, 0.5], [740, 0.65], [1600, 0.9]] as const) {
+    const b = man();
+    const balance = new Balance(seeded(5));
+    for (let i = 0; i < 720; i++) frame(b, balance, speed);
+    assert.ok(b.vx > speed * 0.95, `${speed}: only ${b.vx}`);
+    let leanTurned = 0;
+    let legsTurned = 0;
+    for (let i = 1; i < 480 && !legsTurned; i++) {
+      frame(b, balance, -speed);
+      if (!leanTurned && balance.lean.x < 0) leanTurned = i * dt;
+      if (b.vx < 0) legsTurned = i * dt;
+    }
+    assert.ok(leanTurned > 0.08 && leanTurned < legsTurned - 0.03, `${speed}: ${leanTurned} ${legsTurned}`);
+    assert.ok(legsTurned < slowest, `${speed}: ${legsTurned}`);
+  }
+});
+
+test('from standing to flying he builds up speed evenly', () => {
   const b = man();
   const balance = new Balance(seeded(5));
-  for (let i = 0; i < 480; i++) frame(b, balance, 360);
-  for (let i = 0; i < 72; i++) frame(b, balance, -360);
-  assert.ok(b.vx < -200, `${b.vx}`);
+  const reached: number[] = [];
+  let last = 0;
+  for (let i = 0; i < 720; i++) {
+    frame(b, balance, t.flySpeed);
+    assert.ok(b.vx - last < 8, `jump of ${b.vx - last} at ${b.vx}`);
+    last = b.vx;
+    for (const [n, limit] of [t.walkSpeed, t.runSpeed, t.flySpeed * 0.95].entries()) {
+      if (reached[n] === undefined && b.vx >= limit) reached[n] = i * dt;
+    }
+  }
+  const [walk, run, fly] = reached as [number, number, number];
+  assert.ok(walk > 0.2 && run > walk + 0.2 && fly > run + 0.4 && fly < 1.6, `${reached}`);
 });
 
 test('stagger 0 keeps the feet still, but he still sways', () => {
