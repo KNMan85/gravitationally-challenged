@@ -50,8 +50,13 @@ export function accelerate(body: Body, wanted: Vec2, t: MotionTuning, dt: number
   }
 }
 
-/** Moves the body and bounces it off the walls. Returns the hardest impact speed (0 = no hit). */
-export function moveAndCollide(body: Body, walls: readonly Rect[], bounce: number, dt: number): number {
+/**
+ * Moves the body and bounces it off the walls. Returns the hardest impact speed (0 = no hit).
+ * `onHit` is told about every wall he hits.
+ */
+export function moveAndCollide<W extends Rect>(
+  body: Body, walls: readonly W[], bounce: number, dt: number, onHit?: (wall: W, impact: number) => void,
+): number {
   body.x += body.vx * dt;
   body.y += body.vy * dt;
   let impact = 0;
@@ -88,6 +93,7 @@ export function moveAndCollide(body: Body, walls: readonly Rect[], bounce: numbe
     const into = -(body.vx * nx + body.vy * ny);
     if (into > 0) {
       impact = Math.max(impact, into);
+      onHit?.(wall, into);
       body.vx += nx * into * (1 + bounce);
       body.vy += ny * into * (1 + bounce);
     }

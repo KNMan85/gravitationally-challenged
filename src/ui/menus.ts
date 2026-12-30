@@ -1,4 +1,5 @@
-import { setInvert, settings } from '../config.ts';
+import { sound } from '../audio/sound.ts';
+import { setInvert, setSound, settings } from '../config.ts';
 import { game } from '../game-state.ts';
 import { byId } from './dom.ts';
 
@@ -16,7 +17,10 @@ export function setupMenus(): void {
   byId('start-button').addEventListener('click', () => void start());
   byId('calibrate-button').addEventListener('click', () => void calibrate());
   byId('pause-button').addEventListener('click', () => show('pause'));
-  byId('resume-button').addEventListener('click', () => show('playing'));
+  byId('resume-button').addEventListener('click', () => {
+    sound.unlock();
+    show('playing');
+  });
   byId('restart-button').addEventListener('click', () => {
     game.resetRequested = true;
     show('playing');
@@ -31,6 +35,13 @@ export function setupMenus(): void {
   invert.checked = settings.invert;
   invert.addEventListener('change', () => setInvert(invert.checked));
 
+  const soundOn = byId('sound') as HTMLInputElement;
+  soundOn.checked = settings.sound;
+  soundOn.addEventListener('change', () => {
+    setSound(soundOn.checked);
+    sound.applyMute();
+  });
+
   window.addEventListener('keydown', (event) => {
     if (event.code !== 'Escape' || event.repeat) return;
     if (screenNow === 'playing') show('pause');
@@ -38,7 +49,10 @@ export function setupMenus(): void {
   });
   document.addEventListener('visibilitychange', () => {
     if (document.hidden && screenNow === 'playing') show('pause');
-    else if (!document.hidden) void keepScreenOn();
+    else if (!document.hidden) {
+      sound.wake();
+      void keepScreenOn();
+    }
   });
 
   // Phones only: a computer window is allowed to be wide.
@@ -71,6 +85,7 @@ async function start(): Promise<void> {
   const message = byId('start-message');
   button.disabled = true;
   message.textContent = '';
+  sound.unlock();
   // First of all, while the browser still counts this as part of the tap.
   const permission = await game.input.sensor.requestPermission();
   if (permission === 'denied' && isTouchDevice()) {

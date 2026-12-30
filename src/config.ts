@@ -28,6 +28,8 @@ export const DEFAULT_TUNING = {
   bounce: 0.45,
   /** How far he staggers from where he stopped, in world units. 0 = the feet stay put. */
   staggerRadius: 34,
+  /** Which of the three recorded voices he has: 1, 2 or 3. */
+  voice: 1,
 };
 
 export type Tuning = typeof DEFAULT_TUNING;
@@ -49,6 +51,7 @@ export const TUNING_RANGES: Record<TuningKey, [number, number, number, string]> 
   glideTime: [0.05, 2, 0.05, 'Glide time (s)'],
   bounce: [0, 0.9, 0.05, 'Wall bounce'],
   staggerRadius: [0, 40, 2, 'Stagger'],
+  voice: [1, 3, 1, 'Voice'],
   deadzoneDeg: [0, 8, 0.5, 'Dead zone (°)'],
   smoothingMs: [0, 200, 10, 'Smoothing (ms)'],
 };
@@ -64,6 +67,7 @@ export const PLAYER_RADIUS = 13;
 /** Raise the number when new defaults should replace what testers have saved on their phones. */
 const TUNING_STORE = 'gc.tuning.3';
 const INVERT_STORE = 'gc.invert';
+const SOUND_STORE = 'gc.sound';
 
 function load(key: string): unknown {
   try {
@@ -94,7 +98,7 @@ function loadTuning(): Tuning {
 }
 
 export const tuning: Tuning = loadTuning();
-export const settings = { invert: load(INVERT_STORE) === true };
+export const settings = { invert: load(INVERT_STORE) === true, sound: load(SOUND_STORE) !== false };
 
 export function saveTuning(): void {
   // Only what was changed, so new defaults still reach the other values.
@@ -105,6 +109,11 @@ export function saveTuning(): void {
 export function resetTuning(): void {
   Object.assign(tuning, DEFAULT_TUNING);
   saveTuning();
+}
+
+export function setSound(on: boolean): void {
+  settings.sound = on;
+  save(SOUND_STORE, on);
 }
 
 export function setInvert(invert: boolean): void {

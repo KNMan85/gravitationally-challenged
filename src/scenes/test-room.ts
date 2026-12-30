@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { drawRoom, type BlockKind } from '../art/room-art.ts';
+import { playHit, playSkid } from '../audio/man-sounds.ts';
 import { PLAYER_RADIUS, UNITS_PER_PIXEL, tuning } from '../config.ts';
 import { Balance } from '../core/balance.ts';
 import { moveAndCollide, type Body, type Rect } from '../core/motion.ts';
@@ -14,6 +15,8 @@ const STEP = 1 / 240;
 /** World units per second. Softer hits are just leaning against the wall. */
 const SOFT_HIT = 60;
 const HARD_HIT = 250;
+/** Turning round faster than this makes his shoes squeal. */
+const SKID_SPEED = 650;
 
 interface Obstacle extends Rect { kind: BlockKind }
 const wall = (x: number, y: number, w: number, h: number): Obstacle => ({ x, y, w, h, kind: 'wall' });
@@ -74,11 +77,18 @@ export class TestRoom extends Phaser.Scene {
     if (game.running) {
       const steps = Math.max(1, Math.ceil(dt / STEP));
       let impact = 0;
+      let hitKind: BlockKind = 'wall';
+      const speedBefore = Math.hypot(man.vx, man.vy);
+      if (speedBefore > SKID_SPEED && man.vx * wanted.x + man.vy * wanted.y < 0) playSkid(speedBefore);
       for (let i = 0; i < steps; i++) {
         balance.update(man, wanted, tuning, dt / steps);
-        impact = Math.max(impact, moveAndCollide(man, OBSTACLES, tuning.bounce, dt / steps));
+        moveAndCollide(man, OBSTACLES, tuning.bounce, dt / steps, (obstacle, force) => {
+          if (force <= impact) return;
+          impact = force;
+          hitKind = obstacle.kind;
+        });
       }
-      if (!balance.stepping) this.onImpact(impact);
+      if (!balance.stepping) this.onImpact(impact, hitKind);
       game.speed = Math.hypot(man.vx, man.vy);
       game.leaning = !balance.going && (wanted.x !== 0 || wanted.y !== 0);
       this.view.update(man, wanted, balance, dt);
@@ -88,8 +98,9 @@ export class TestRoom extends Phaser.Scene {
     this.moveCamera(dt);
   }
 
-  private onImpact(impact: number): void {
+  private onImpact(impact: number, kind: BlockKind): void {
     if (impact < SOFT_HIT) return;
+    playHit(kind, impact);
     // Keep the real hit on show, not the small bounces right after it.
     if (impact > game.lastImpact || this.time.now - this.impactAt > 1000) {
       game.lastImpact = impact;

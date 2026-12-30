@@ -1,4 +1,5 @@
 import { DEFAULT_TUNING, TUNING_RANGES, resetTuning, saveTuning, tuning, type TuningKey } from '../config.ts';
+import { sound } from '../audio/sound.ts';
 import { game } from '../game-state.ts';
 import { byId } from './dom.ts';
 
@@ -79,6 +80,7 @@ export function setupDebugPanel(): void {
       sensor.hasData ? `beta ${deg(sensor.beta)}  gamma ${deg(sensor.gamma)}` : 'no sensor data',
       `tilt x ${deg(sensor.tilt.x)}  y ${deg(sensor.tilt.y)}`,
       `${game.leaning ? 'LEAN' : tier(wantedSpeed)}  speed ${Math.round(game.speed)}  last hit ${Math.round(game.lastImpact)}`,
+      `sound ${sound.lastPlayed.join(', ') || '-'}`,
     ].join('\n');
     dot.style.transform = `translate(${(wanted.x / tuning.flySpeed) * 24}px, ${(wanted.y / tuning.flySpeed) * 24}px)`;
   };

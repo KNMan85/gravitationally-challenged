@@ -13,4 +13,6 @@ npm test
 npm run build
 ```
 
+Sound effects in `src/assets/sfx` are CC0 (public domain).
+
 All tuning values are in `src/config.ts`. Pushing to `main` deploys to GitHub Pages.
