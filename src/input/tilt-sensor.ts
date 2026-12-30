@@ -1,5 +1,5 @@
 import { settings, tuning } from '../config.ts';
-import { gravityFromAngles, normalize, rotateToScreen, tiltDegrees, tiltToInput, type Vec2, type Vec3 } from '../core/tilt.ts';
+import { gravityFromAngles, normalize, rotateToScreen, tiltDegrees, tiltToVelocity, type Vec2, type Vec3 } from '../core/tilt.ts';
 
 export type PermissionResult = 'granted' | 'denied' | 'unsupported';
 export type CalibrationResult = 'ok' | 'unsteady' | 'no-data';
@@ -73,7 +73,7 @@ export class TiltSensor {
     return 'ok';
   }
 
-  /** Runs every frame. Returns the input vector. */
+  /** Runs every frame. Returns the wanted velocity. */
   update(dt: number): Vec2 {
     if (!this.hasData || !this.zero) return { x: 0, y: 0 };
     const blend = tuning.smoothingMs > 0 ? 1 - Math.exp((-dt * 1000) / tuning.smoothingMs) : 1;
@@ -84,8 +84,8 @@ export class TiltSensor {
       z: f.z + (this.raw.z - f.z) * blend,
     });
     this.tilt = rotateToScreen(tiltDegrees(this.filtered, this.zero), screen.orientation?.angle ?? 0);
-    const input = tiltToInput(this.tilt, tuning.deadzoneDeg, tuning.fullTiltDeg, tuning.curve);
-    return settings.invert ? { x: -input.x, y: -input.y } : input;
+    const wanted = tiltToVelocity(this.tilt, tuning);
+    return settings.invert ? { x: -wanted.x, y: -wanted.y } : wanted;
   }
 
   private onOrientation = (event: DeviceOrientationEvent): void => {

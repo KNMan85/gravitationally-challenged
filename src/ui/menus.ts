@@ -6,7 +6,7 @@ type Screen = 'start' | 'calibrate' | 'pause' | 'playing';
 
 const NO_ACCESS =
   'The game needs permission to feel the phone tilt. Close this tab, open the link again and tap Allow. Still stuck? Allow motion sensors for this page in the browser settings.';
-const NO_SENSOR = 'No tilt sensor found. Playing with the arrow keys or WASD. Hold Shift to go slower.';
+const NO_SENSOR = 'No tilt sensor found. Playing with the arrow keys or WASD. Shift to walk, Space to fly.';
 
 let screenNow: Screen = 'start';
 let calibratedFrom: Screen = 'start';

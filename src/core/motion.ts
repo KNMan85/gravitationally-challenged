@@ -2,19 +2,27 @@ import type { Vec2 } from './tilt.ts';
 
 export interface Rect { x: number; y: number; w: number; h: number }
 export interface Body { x: number; y: number; vx: number; vy: number; r: number }
-export interface MotionTuning { topSpeed: number; accelTime: number; glideTime: number; bounce: number }
+export interface MotionTuning { walkSpeed: number; accelTime: number; glideTime: number }
 
 /** Below this speed he stops completely when the phone is level. */
 const STOP_SPEED = 4;
 
 /** Moves the velocity towards the wanted velocity. He keeps gliding, but tilting back saves him. */
-export function accelerate(body: Body, input: Vec2, t: MotionTuning, dt: number): void {
-  const strength = Math.min(1, Math.hypot(input.x, input.y));
-  const time = t.glideTime + (t.accelTime - t.glideTime) * strength;
+export function accelerate(body: Body, wanted: Vec2, t: MotionTuning, dt: number): void {
+  const speed = Math.hypot(body.vx, body.vy);
+  const wantedSpeed = Math.hypot(wanted.x, wanted.y);
+  const grip = Math.min(1, wantedSpeed / t.walkSpeed);
+  let time = t.glideTime + (t.accelTime - t.glideTime) * grip;
+  if (wantedSpeed > 0 && speed > wantedSpeed) {
+    // Easing off in the same direction is gliding, not braking.
+    const sameWay = Math.max(0, (wanted.x * body.vx + wanted.y * body.vy) / (wantedSpeed * speed));
+    const excess = Math.min(1, (speed - wantedSpeed) / t.walkSpeed);
+    time += (t.glideTime - time) * sameWay * excess;
+  }
   const blend = 1 - Math.exp(-dt / Math.max(0.01, time));
-  body.vx += (input.x * t.topSpeed - body.vx) * blend;
-  body.vy += (input.y * t.topSpeed - body.vy) * blend;
-  if (strength === 0 && Math.hypot(body.vx, body.vy) < STOP_SPEED) {
+  body.vx += (wanted.x - body.vx) * blend;
+  body.vy += (wanted.y - body.vy) * blend;
+  if (wantedSpeed === 0 && Math.hypot(body.vx, body.vy) < STOP_SPEED) {
     body.vx = 0;
     body.vy = 0;
   }

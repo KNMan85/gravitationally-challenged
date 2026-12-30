@@ -69,17 +69,18 @@ export function setupDebugPanel(): void {
   });
 
   const deg = (n: number) => `${n.toFixed(1).padStart(6)}°`;
-  const pct = (n: number) => `${Math.round(n * 100)} %`;
+  const tier = (n: number) => (n < 1 ? 'stand' : n <= tuning.walkSpeed ? 'WALK' : n <= tuning.runSpeed ? 'RUN' : 'FLY');
   const tick = () => {
     requestAnimationFrame(tick);
     if (panel.hidden) return;
-    const { sensor, vector } = game.input;
+    const { sensor, wanted } = game.input;
+    const wantedSpeed = Math.hypot(wanted.x, wanted.y);
     readout.textContent = [
       sensor.hasData ? `beta ${deg(sensor.beta)}  gamma ${deg(sensor.gamma)}` : 'no sensor data',
       `tilt x ${deg(sensor.tilt.x)}  y ${deg(sensor.tilt.y)}`,
-      `speed ${pct(game.speed)}  last hit ${pct(game.lastImpact)}`,
+      `${tier(wantedSpeed)}  speed ${Math.round(game.speed)}  last hit ${Math.round(game.lastImpact)}`,
     ].join('\n');
-    dot.style.transform = `translate(${vector.x * 24}px, ${vector.y * 24}px)`;
+    dot.style.transform = `translate(${(wanted.x / tuning.flySpeed) * 24}px, ${(wanted.y / tuning.flySpeed) * 24}px)`;
   };
   tick();
 }

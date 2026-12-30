@@ -48,13 +48,34 @@ export function tiltDegrees(g: Vec3, zero: Vec3): Vec2 {
   return { x: (r.x / flat) * angle, y: (-r.y / flat) * angle };
 }
 
-/** Applies dead zone, full tilt and curve. The result has a length between 0 and 1. */
-export function tiltToInput(tilt: Vec2, deadzoneDeg: number, fullTiltDeg: number, curve: number): Vec2 {
+export interface TiltTiers {
+  deadzoneDeg: number;
+  walkDeg: number;
+  walkSpeed: number;
+  runDeg: number;
+  runSpeed: number;
+  flyDeg: number;
+  flySpeed: number;
+}
+
+/** Speed for a tilt angle: rises evenly from standing to walk, walk to run and run to fly. */
+export function speedForTilt(angle: number, t: TiltTiers): number {
+  let fromDeg = t.deadzoneDeg;
+  let fromSpeed = 0;
+  if (angle <= fromDeg) return 0;
+  for (const [deg, speed] of [[t.walkDeg, t.walkSpeed], [t.runDeg, t.runSpeed], [t.flyDeg, t.flySpeed]] as const) {
+    if (angle < deg) return fromSpeed + ((speed - fromSpeed) * (angle - fromDeg)) / (deg - fromDeg);
+    fromDeg = deg;
+    fromSpeed = speed;
+  }
+  return fromSpeed;
+}
+
+/** Wanted velocity in world units per second. */
+export function tiltToVelocity(tilt: Vec2, t: TiltTiers): Vec2 {
   const angle = Math.hypot(tilt.x, tilt.y);
-  if (angle <= deadzoneDeg) return { x: 0, y: 0 };
-  const range = Math.max(0.1, fullTiltDeg - deadzoneDeg);
-  const strength = Math.pow(Math.min(1, (angle - deadzoneDeg) / range), curve);
-  return { x: (tilt.x / angle) * strength, y: (tilt.y / angle) * strength };
+  const speed = speedForTilt(angle, t);
+  return speed === 0 ? { x: 0, y: 0 } : { x: (tilt.x / angle) * speed, y: (tilt.y / angle) * speed };
 }
 
 /** Converts device axes to screen axes when the page is rotated (screen.orientation.angle). */

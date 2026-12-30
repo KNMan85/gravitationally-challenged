@@ -1,21 +1,27 @@
+import '@fontsource/pixelify-sans/latin-400.css';
+import '@fontsource/pixelify-sans/latin-700.css';
 import Phaser from 'phaser';
 import './style.css';
+import { VIEW_HEIGHT, VIEW_WIDTH } from './config.ts';
 import { TestRoom } from './scenes/test-room.ts';
 import { setupDebugPanel } from './ui/debug-panel.ts';
 import { setupMenus } from './ui/menus.ts';
 
-// Draw in real screen pixels (at most 2x), so it stays sharp on phones.
-const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
-const size = () => ({
-  width: Math.round(window.innerWidth * pixelRatio),
-  height: Math.round(window.innerHeight * pixelRatio),
-});
+/** Every art pixel covers a whole number of real pixels, so they all get the same size. */
+function fit() {
+  const ratio = window.devicePixelRatio || 1;
+  const width = window.innerWidth * ratio;
+  const height = window.innerHeight * ratio;
+  const scale = Math.max(1, Math.round(Math.min(width / VIEW_WIDTH, height / VIEW_HEIGHT)));
+  return { width: Math.ceil(width / scale), height: Math.ceil(height / scale), zoom: scale / ratio };
+}
 
 const phaser = new Phaser.Game({
   type: Phaser.AUTO,
   parent: 'game',
-  backgroundColor: '#2c3440',
-  scale: { mode: Phaser.Scale.NONE, zoom: 1 / pixelRatio, ...size() },
+  backgroundColor: '#2a2030',
+  pixelArt: true,
+  scale: { mode: Phaser.Scale.NONE, ...fit() },
   input: { keyboard: false, mouse: false, touch: false },
   audio: { noAudio: true },
   banner: false,
@@ -23,7 +29,8 @@ const phaser = new Phaser.Game({
 });
 
 window.addEventListener('resize', () => {
-  const { width, height } = size();
+  const { width, height, zoom } = fit();
+  phaser.scale.setZoom(zoom);
   phaser.scale.resize(width, height);
 });
 

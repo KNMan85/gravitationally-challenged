@@ -1,3 +1,4 @@
+import { tuning } from '../config.ts';
 import type { Vec2 } from '../core/tilt.ts';
 
 const DIRECTIONS: Record<string, [number, number]> = {
@@ -7,20 +8,23 @@ const DIRECTIONS: Record<string, [number, number]> = {
   ArrowDown: [0, 1], KeyS: [0, 1],
 };
 
-/** Arrow keys or WASD on a computer. Hold Shift for half tilt. */
+/** Arrow keys or WASD on a computer. He runs; Shift = walk, Space = fly. */
 export class Keyboard {
   private down = new Set<string>();
-  private half = false;
+  private walk = false;
+  private fly = false;
 
   constructor() {
     window.addEventListener('keydown', (event) => {
-      this.half = event.shiftKey;
+      this.walk = event.shiftKey;
+      if (event.code === 'Space') this.fly = true;
       if (!(event.code in DIRECTIONS) || event.target instanceof HTMLInputElement) return;
       event.preventDefault();
       this.down.add(event.code);
     });
     window.addEventListener('keyup', (event) => {
-      this.half = event.shiftKey;
+      this.walk = event.shiftKey;
+      if (event.code === 'Space') this.fly = false;
       this.down.delete(event.code);
     });
     window.addEventListener('blur', () => this.down.clear());
@@ -36,7 +40,8 @@ export class Keyboard {
     }
     x = Math.sign(x);
     y = Math.sign(y);
-    const scale = (this.half ? 0.5 : 1) / (Math.hypot(x, y) || 1);
+    const speed = this.fly ? tuning.flySpeed : this.walk ? tuning.walkSpeed : tuning.runSpeed;
+    const scale = speed / (Math.hypot(x, y) || 1);
     return { x: x * scale, y: y * scale };
   }
 }

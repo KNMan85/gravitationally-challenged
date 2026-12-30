@@ -2,20 +2,24 @@
 export const DEFAULT_TUNING = {
   /** Degrees of tilt that are ignored. */
   deadzoneDeg: 2,
-  /** Degrees of tilt that give full input. */
-  fullTiltDeg: 15,
-  /** 1 = linear. Higher = finer control at small tilts. */
-  curve: 1,
+  /** Three tiers. The speed rises evenly from one to the next, in world units per second. */
+  walkDeg: 15,
+  walkSpeed: 300,
+  runDeg: 35,
+  runSpeed: 560,
+  /** The phone is nearly on its side: he takes off. */
+  flyDeg: 65,
+  flySpeed: 1000,
   /** Low-pass filter on the sensor, in milliseconds. */
   smoothingMs: 40,
-  /** World units per second at full tilt. The man is about 26 units wide. */
-  topSpeed: 340,
   /** Seconds to get about 63 % of the way to the wanted speed while tilting. */
-  accelTime: 0.3,
+  accelTime: 0.1,
   /** Same, but when the phone is level. Higher = he slides further. */
   glideTime: 0.8,
   /** Share of the speed he keeps when he bounces off a wall. */
   bounce: 0.3,
+  /** How far he staggers from where he stopped, in world units. 0 = he stands still. */
+  staggerRadius: 16,
 };
 
 export type Tuning = typeof DEFAULT_TUNING;
@@ -23,18 +27,26 @@ export type TuningKey = keyof Tuning;
 
 /** Slider ranges for the debug panel: [min, max, step, label]. */
 export const TUNING_RANGES: Record<TuningKey, [number, number, number, string]> = {
-  topSpeed: [80, 600, 10, 'Top speed'],
+  walkSpeed: [80, 600, 10, 'Walk speed'],
+  runSpeed: [200, 1000, 20, 'Run speed'],
+  flySpeed: [300, 1600, 20, 'Fly speed'],
+  walkDeg: [6, 30, 1, 'Walk tilt (°)'],
+  runDeg: [15, 60, 1, 'Run tilt (°)'],
+  flyDeg: [30, 90, 1, 'Fly tilt (°)'],
   accelTime: [0.05, 1.5, 0.05, 'Accel time (s)'],
   glideTime: [0.05, 2, 0.05, 'Glide time (s)'],
   bounce: [0, 0.9, 0.05, 'Wall bounce'],
+  staggerRadius: [0, 40, 2, 'Stagger'],
   deadzoneDeg: [0, 8, 0.5, 'Dead zone (°)'],
-  fullTiltDeg: [8, 45, 1, 'Full tilt (°)'],
-  curve: [0.6, 2.5, 0.1, 'Tilt curve'],
   smoothingMs: [0, 200, 10, 'Smoothing (ms)'],
 };
 
-/** Width of the visible world, whatever the phone size, so everybody sees the same amount. */
-export const VIEW_WIDTH = 400;
+/** World units per art pixel. The physics uses world units, everything drawn uses art pixels. */
+export const UNITS_PER_PIXEL = 2;
+/** Art pixels across the screen, roughly: each one is a whole number of real pixels. */
+export const VIEW_WIDTH = 200;
+/** Wide computer windows are sized by height instead. */
+export const VIEW_HEIGHT = 300;
 export const PLAYER_RADIUS = 13;
 
 /** Raise the number when new defaults should replace what testers have saved on their phones. */

@@ -3,7 +3,7 @@
 Browser prototype of a tilt-controlled mobile game. Right now it is a test room for the feel of the controls.
 
 - Phone: open the link, tap Start, allow motion access, lay the phone flat and calibrate.
-- Computer: arrow keys or WASD, Shift for half speed, Esc for pause.
+- Computer: arrow keys or WASD, Shift to walk, Space to fly, Esc for pause.
 - Debug panel: three quick taps in the top left corner, or P.
 
 ```

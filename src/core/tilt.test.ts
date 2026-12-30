@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { gravityFromAngles, rotateToScreen, tiltDegrees, tiltToInput } from './tilt.ts';
+import { gravityFromAngles, rotateToScreen, speedForTilt, tiltDegrees, tiltToVelocity } from './tilt.ts';
 
 const flat = gravityFromAngles(0, 0);
 const close = (actual: number, expected: number, tolerance = 0.01) =>
@@ -42,12 +42,26 @@ test('an uneven table is cancelled by calibration', () => {
   close(tilted.y, 0, 0.5);
 });
 
-test('dead zone, full tilt and direction', () => {
-  assert.deepEqual(tiltToInput({ x: 1, y: 1 }, 2, 20, 1), { x: 0, y: 0 });
-  close(tiltToInput({ x: 11, y: 0 }, 2, 20, 1).x, 0.5);
-  close(tiltToInput({ x: 40, y: 0 }, 2, 20, 1).x, 1);
-  const diagonal = tiltToInput({ x: 30, y: 30 }, 2, 20, 1);
-  close(Math.hypot(diagonal.x, diagonal.y), 1);
+const tiers = { deadzoneDeg: 2, walkDeg: 15, walkSpeed: 300, runDeg: 35, runSpeed: 560, flyDeg: 65, flySpeed: 1000 };
+
+test('more tilt always gives more speed, up to flying', () => {
+  assert.equal(speedForTilt(2, tiers), 0);
+  close(speedForTilt(15, tiers), 300);
+  close(speedForTilt(35, tiers), 560);
+  close(speedForTilt(65, tiers), 1000);
+  close(speedForTilt(120, tiers), 1000);
+  for (let a = 3; a <= 65; a++) assert.ok(speedForTilt(a, tiers) > speedForTilt(a - 1, tiers));
+  const diagonal = tiltToVelocity({ x: 60, y: 60 }, tiers);
+  close(Math.hypot(diagonal.x, diagonal.y), 1000);
+  close(diagonal.x, diagonal.y);
+});
+
+test('keeps working when the phone stands on its side and tips past it', () => {
+  close(tiltDegrees(gravityFromAngles(0, 90), flat).x, 90);
+  // Past 90 degrees the browser flips beta to 180 and mirrors gamma.
+  const past = tiltDegrees(gravityFromAngles(180, -80), flat);
+  close(past.x, 100);
+  close(past.y, 0);
 });
 
 test('follows the screen when the page is rotated', () => {
